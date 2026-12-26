@@ -277,8 +277,9 @@ function viewToday(){
    '<div class="row"><div><label for="d-sub">Substance</label><input type="text" id="d-sub" list="subs" value="'+esc(S.settings.substance)+'" autocapitalize="sentences"></div><div><label for="d-strain">Strain</label><input type="text" id="d-strain" list="strains" value="'+esc(S.settings.strain)+'" placeholder="e.g. Geppetto" autocapitalize="words"></div></div>'+
    '<datalist id="strains">'+[...new Set(S.doses.map(d=>d.strain).filter(Boolean))].map(s=>'<option value="'+esc(s)+'">').join('')+'</datalist>'+
    '<datalist id="subs">'+[...new Set(S.doses.map(d=>d.substance).filter(Boolean))].map(s=>'<option value="'+esc(s)+'">').join('')+'</datalist>'+
-   '<div class="row3"><div><label for="d-amt">Amount</label><input type="text" id="d-amt" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" placeholder="0.5"></div>'+
+   '<div class="row3"><div><label for="d-amt">Amount</label><input type="text" id="d-amt" inputmode="decimal" autocomplete="off" placeholder="0.5"></div>'+
    '<div><label for="d-unit">Unit</label><select id="d-unit">'+UNITS.map(u=>'<option'+(u===S.settings.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></div></div>'+
+   '<div class="chips" aria-label="Quick amounts">'+['0.1','0.2','0.3','0.5','0.75','1','1.5'].map(v=>'<button type="button" class="chip" data-act="amt" data-v="'+v+'">'+v+'</button>').join('')+'<button type="button" class="chip" data-act="dot">Add .</button></div>'+
    '<div class="row"><div><label for="d-date">Date</label><input type="date" id="d-date" value="'+dd+'"></div><div><label for="d-time">Time</label><input type="time" id="d-time" value="'+(ui.doseTime||nowTime())+'"></div></div>'+
    '<label>Side effects and tags</label>'+tagsBlock('dose')+
    '<label for="d-notes">Notes</label><textarea id="d-notes" placeholder="Optional"></textarea>'+
@@ -565,6 +566,8 @@ const A={
   export:backupNow,backup:backupNow,
   csv:()=>deliver('microdose-'+today()+'.csv','text/csv',toCSV()),
   import:()=>$('#imp').click(),
+  amt:e=>{$('#d-amt').value=e.dataset.v},
+  dot:()=>{const i=$('#d-amt');if(!/[.,]/.test(i.value))i.value=(i.value||'0')+'.';i.focus()},
   theme:e=>{localStorage.setItem('mdt-theme',e.dataset.v);applyTheme();render()},
   erase:eraseAll
 };
@@ -625,7 +628,7 @@ $('#forgot').addEventListener('click',eraseAll);
 load();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload()});navigator.serviceWorker.register('sw.js').catch(()=>{})}
-const VERSION='v8';
+const VERSION='v9';
 storageNote='Version '+VERSION+'. '+((navigator.standalone||matchMedia('(display-mode: standalone)').matches)?'Running as an installed app.':'Tip: in Safari use Share, then Add to Home Screen.');
 if(S.settings.pin)showLock();else render();
 </script>
