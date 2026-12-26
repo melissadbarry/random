@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Microdose Tracker</title>
-<meta name="theme-color" content="#2f7d6d">
+<meta name="theme-color" content="#ffb85c">
+<script>(function(){var p=localStorage.getItem("mdt-theme")||"auto";var d=p==="auto"?(matchMedia("(prefers-color-scheme: dark)").matches?"night":"day"):p;document.documentElement.dataset.theme=d})()</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Microdose">
@@ -13,11 +14,16 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <style>
-:root{--bg:#f6f4ef;--card:#fff;--ink:#1f2a27;--mute:#66726e;--acc:#2f7d6d;--acc-ink:#fff;--acc2:#e3f0ec;--line:#e3e0d8;--warn:#b4432a;--rest:#eef0f3;--brk:#e9e2f3}
-@media(prefers-color-scheme:dark){:root{--bg:#121816;--card:#1b2321;--ink:#e8eeec;--mute:#93a29d;--acc:#4fb3a0;--acc-ink:#0c1512;--acc2:#1f3530;--line:#2c3834;--warn:#ef8a6f;--rest:#222a28;--brk:#2f2a3d}}
+:root,[data-theme=day]{--bg:#fff3dc;--field:rgba(255,250,240,.95);--card:rgba(255,255,255,.84);--ink:#2b1d14;--mute:#7a5d4a;--acc:#d9480f;--acc-ink:#fff;--acc2:#ffe3c2;--line:rgba(160,90,40,.22);--warn:#c2255c;--rest:rgba(255,214,150,.45);--brk:#e6d8fb;--page:linear-gradient(160deg,#ffe98a,#ffb85c 35%,#ff8a7a 65%,#f59ad8);--hero:linear-gradient(135deg,#d9480f,#c2255c 55%,#6741d9);--heroink:#fff;--navbg:rgba(255,248,235,.92)}
+[data-theme=night]{--bg:#1a1233;--field:#261b48;--card:rgba(40,28,76,.88);--ink:#f3ecff;--mute:#b3a4d6;--acc:#ff9f5a;--acc-ink:#1d1030;--acc2:#3a2766;--line:rgba(190,160,255,.22);--warn:#ff7aa8;--rest:rgba(120,90,200,.25);--brk:#4a3a78;--page:linear-gradient(160deg,#1a1233,#2a1a52 40%,#4a1d5e 75%,#6b2a5a);--hero:linear-gradient(135deg,#ff9f5a,#ff5fa2 55%,#8b5cf6);--heroink:#1d1030;--navbg:rgba(30,20,60,.94)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
 body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-top:env(safe-area-inset-top);-webkit-text-size-adjust:100%}
+body::before{content:'';position:fixed;inset:0;z-index:-1;background:var(--page);background-size:200% 200%;animation:drift 24s ease-in-out infinite alternate}
+body::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.35;background:radial-gradient(circle at 85% 12%,transparent 0 40px,rgba(255,255,255,.55) 41px 44px,transparent 45px 70px,rgba(255,255,255,.4) 71px 74px,transparent 75px 100px,rgba(255,255,255,.3) 101px 104px,transparent 105px),radial-gradient(circle at 8% 78%,transparent 0 50px,rgba(255,255,255,.45) 51px 54px,transparent 55px 85px,rgba(255,255,255,.35) 86px 89px,transparent 90px)}
+@keyframes drift{from{background-position:0 0}to{background-position:100% 100%}}
+@media(prefers-reduced-motion:reduce){body::before{animation:none}}
+.card{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
 main{max-width:600px;margin:0 auto;padding:14px 14px calc(88px + env(safe-area-inset-bottom))}
 h1{font-size:24px;margin:6px 0 12px}
 h2{font-size:18px;margin:0 0 8px}
@@ -28,33 +34,35 @@ p{margin:0 0 8px}
 .small{font-size:13px}
 label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
 input,select,textarea,button{font:inherit;color:inherit}
-input[type=text],input[type=number],input[type=date],input[type=time],input[type=password],select,textarea{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;-webkit-appearance:none;appearance:none;min-height:44px}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=password],select,textarea{width:100%;min-width:0;background:var(--field);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;-webkit-appearance:none;appearance:none;min-height:44px}
 textarea{resize:vertical;min-height:90px}
 .row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .row3{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
 button{border:0;border-radius:12px;padding:12px 16px;background:var(--acc);color:var(--acc-ink);font-weight:600;min-height:44px;cursor:pointer}
 button.sec{background:var(--acc2);color:var(--ink)}
+button.block:not(.sec):not(.danger),.sheet button[type=submit]:not(.danger),.addtag button:not(.sec){background:linear-gradient(135deg,var(--acc),#c2255c)}
+[data-theme=night] button.block:not(.sec):not(.danger),[data-theme=night] .sheet button[type=submit]:not(.danger){background:linear-gradient(135deg,#ff9f5a,#ff6fa5);color:#1d1030}
 button.danger{background:transparent;color:var(--warn);border:1px solid var(--warn)}
 button.link{background:none;color:var(--acc);padding:6px;min-height:0;font-weight:500}
 button.block{width:100%;margin-top:12px}
-.hero{border-radius:18px;padding:18px;margin-bottom:12px;background:var(--acc2);border:1px solid var(--line)}
-.hero.dose{background:var(--acc);color:var(--acc-ink)}
+.hero{border-radius:18px;padding:18px;margin-bottom:12px;background:var(--card);border:1px solid var(--line)}
+.hero.dose{background:var(--hero);color:var(--heroink);border:0;box-shadow:0 8px 24px rgba(194,37,92,.28)}
 .hero.break{background:var(--brk)}
 .hero .big{font-size:26px;font-weight:700}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
-.chip{padding:7px 12px;min-height:36px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-weight:500;font-size:14px}
+.chip{padding:7px 12px;min-height:36px;border-radius:999px;background:var(--field);border:1px solid var(--line);color:var(--ink);font-weight:500;font-size:14px}
 .chip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
 .addtag{display:flex;gap:8px;margin-top:6px}
 .addtag input{flex:1}
 .addtag button{padding:8px 14px}
-.proto{display:block;width:100%;text-align:left;background:var(--bg);border:2px solid var(--line);color:var(--ink);margin-bottom:8px;font-weight:400;padding:12px}
+.proto{display:block;width:100%;text-align:left;background:var(--field);border:2px solid var(--line);color:var(--ink);margin-bottom:8px;font-weight:400;padding:12px}
 .proto b{display:block}
 .proto span{font-size:14px;color:var(--mute)}
 .proto.on{border-color:var(--acc);background:var(--acc2)}
 .slider{margin:8px 0}
 .slider .top{display:flex;justify-content:space-between;font-size:15px}
 .slider input{width:100%;margin:6px 0;accent-color:var(--acc)}
-nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--navbg);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
 nav button{flex:1;background:none;color:var(--mute);font-size:11px;font-weight:500;padding:8px 2px 6px;border-radius:0;display:flex;flex-direction:column;align-items:center;gap:2px}
 nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button.on{color:var(--acc)}
@@ -63,7 +71,7 @@ nav button.on{color:var(--acc)}
 .seg button.on{background:var(--card);color:var(--ink)}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .cal .h{font-size:12px;color:var(--mute);text-align:center}
-.cal button{aspect-ratio:1;padding:2px;min-height:0;background:var(--bg);color:var(--ink);font-weight:500;font-size:14px;border:2px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
+.cal button{aspect-ratio:1;padding:2px;min-height:0;background:var(--field);color:var(--ink);font-weight:500;font-size:14px;border:2px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
 .cal button.dose{background:var(--acc2)}
 .cal button.break{background:repeating-linear-gradient(45deg,var(--brk),var(--brk) 4px,transparent 4px,transparent 8px)}
 .cal button.today{border-color:var(--acc)}
@@ -94,7 +102,7 @@ svg.chart{width:100%;height:auto;display:block}
 .sheet form{background:var(--card);width:100%;max-width:600px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
 .sheet .btns{display:flex;gap:10px;margin-top:14px}
 .sheet .btns button{flex:1}
-#lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+#lock{position:fixed;inset:0;z-index:50;background:var(--page);display:flex;align-items:center;justify-content:center;padding:24px}
 #lock[hidden],#shield[hidden]{display:none}
 #lock .box{width:100%;max-width:340px;text-align:center}
 #lock input{text-align:center;font-size:24px;letter-spacing:6px}
@@ -103,6 +111,8 @@ svg.chart{width:100%;height:auto;display:block}
 .saved{font-size:13px;color:var(--mute);height:18px}
 ol{padding-left:20px;margin:6px 0}
 li{margin-bottom:4px}
+nav button.on{color:var(--acc)}
+.seg button.on{background:var(--acc);color:var(--acc-ink)}
 </style>
 </head>
 <body>
@@ -126,7 +136,7 @@ li{margin-bottom:4px}
 "use strict";
 /* ---------- constants & helpers ---------- */
 const KEY='microdose-tracker:v2';
-const METRICS=[['mood','Mood','#2f7d6d'],['energy','Energy','#d98e04'],['focus','Focus','#3b6fb6'],['creativity','Creativity','#8a54b8'],['anxiety','Anxiety','#c4473a'],['sleep','Sleep','#5d6b7a']];
+const METRICS=[['mood','Mood','#2f7d6d'],['energy','Energy','#d98e04'],['focus','Focus','#3b6fb6'],['creativity','Creativity','#8a54b8'],['anxiety','Anxiety','#c4473a'],['sleep','Sleep','#0e9fb0']];
 const DEFAULT_TAGS=['headache','nausea','calm','anxious','creative','tired','focused','irritable','energetic','low mood'];
 const PROTOS={
   fadiman:{name:'Fadiman',desc:'Dose on day 1, then two rest days, repeating every third day.',on:1,off:2},
@@ -190,6 +200,8 @@ function normalize(raw){
   return o;
 }
 let S;
+function applyTheme(){const p=localStorage.getItem('mdt-theme')||'auto';const d=p==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'night':'day'):p;document.documentElement.dataset.theme=d;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=d==='night'?'#2a1a52':'#ffb85c'}
+matchMedia('(prefers-color-scheme: dark)').addEventListener&&matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);
 function load(){try{S=normalize(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=blank()}}
 let cache={};
 function save(){cache={};try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('Could not save: storage is full or blocked.');return false}}
@@ -401,7 +413,9 @@ function todCard(){
 /* --- settings --- */
 function viewSettings(){
   const s=S.settings,p=s.protocol;
+  const th=localStorage.getItem('mdt-theme')||'auto';
   return '<h1>Settings</h1>'+
+  '<div class="card"><h2>Appearance</h2><div class="seg" style="margin:0">'+[['auto','Auto'],['day','Day'],['night','Night']].map(([v,l])=>'<button class="'+(th===v?'on':'')+'" data-act="theme" data-v="'+v+'">'+l+'</button>').join('')+'</div><p class="mute small" style="margin-top:8px">Auto follows your phone. Day is sunny, Night is a twilight purple.</p></div>'+
   '<div class="card"><h2>Protocol</h2>'+Object.entries(PROTOS).map(([k,v])=>'<button class="proto'+(p===k?' on':'')+'" data-act="proto" data-v="'+k+'" aria-pressed="'+(p===k)+'"><b>'+v.name+'</b><span>'+v.desc+'</span></button>').join('')+
    (p!=='asneeded'?'<label for="st-start">Start date (day 1 of the schedule)</label><input type="date" id="st-start" value="'+s.startDate+'">':'')+
    (p==='custom'?'<div class="row"><div><label for="st-on">Dose days on</label><input type="number" id="st-on" inputmode="numeric" min="1" max="30" value="'+s.customOn+'"></div><div><label for="st-off">Rest days off</label><input type="number" id="st-off" inputmode="numeric" min="0" max="60" value="'+s.customOff+'"></div></div><label for="st-cn">What I did</label><textarea id="st-cn" placeholder="Describe your own protocol in your words">'+esc(s.customNote)+'</textarea>':'')+
@@ -539,6 +553,7 @@ const A={
   export:()=>deliver('microdose-backup-'+today()+'.json','application/json',JSON.stringify(exportObj(),null,2)),
   csv:()=>deliver('microdose-'+today()+'.csv','text/csv',toCSV()),
   import:()=>$('#imp').click(),
+  theme:e=>{localStorage.setItem('mdt-theme',e.dataset.v);applyTheme();render()},
   erase:eraseAll
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act])A[b.dataset.act](b)});
