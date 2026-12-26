@@ -169,7 +169,7 @@ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const f1=v=>v==null?'–':(Math.round(v*10)/10).toString();
 
 /* ---------- data ---------- */
-function blank(){return{version:2,settings:{protocol:'asneeded',startDate:'',customOn:1,customOff:2,customNote:'',substance:'',unit:'g',reminderTime:'08:00',pin:null},doses:[],checkins:[],breaks:[],reflections:'',tags:[]}}
+function blank(){return{version:2,settings:{protocol:'asneeded',startDate:'',customOn:1,customOff:2,customNote:'',substance:'Psilocybin',strain:'',unit:'g',reminderTime:'08:00',pin:null},doses:[],checkins:[],breaks:[],reflections:'',tags:[]}}
 function num(v){const n=parseFloat(v);return isFinite(n)?n:null}
 function timeOf(v){return /^\d{1,2}:\d{2}/.test(v||'')?pad(parseInt(v))+':'+String(v).split(':')[1].slice(0,2):''}
 function normTags(t){return Array.isArray(t)?[...new Set(t.map(x=>String(x).trim().toLowerCase()).filter(Boolean))]:(typeof t==='string'&&t?normTags(t.split(',')):[])}
@@ -183,12 +183,12 @@ function normalize(raw){
   s.customOn=Math.max(1,parseInt(st.customOn??st.daysOn??st.on)||1);
   s.customOff=Math.max(0,parseInt(st.customOff??st.daysOff??st.off)||0);
   s.customNote=String(st.customNote||st.customDescription||st.whatIDid||'');
-  s.substance=String(st.substance||'');s.unit=UNITS.includes(st.unit)?st.unit:'g';
+  s.substance=String(st.substance||'Psilocybin');s.strain=String(st.strain||'');s.unit=UNITS.includes(st.unit)?st.unit:'g';
   s.reminderTime=/^\d\d:\d\d$/.test(st.reminderTime||'')?st.reminderTime:'08:00';
   s.pin=st.pin&&st.pin.hash&&st.pin.salt?st.pin:null;
   const dl=raw.doses||raw.dose||raw.doseLog||[];
   (Array.isArray(dl)?dl:[]).forEach(d=>{if(!d||!isDate(d.date))return;
-    o.doses.push({id:String(d.id||uid()),substance:String(d.substance||d.name||''),amount:num(d.amount??d.dose),unit:String(d.unit||'µg'),date:d.date,time:timeOf(d.time),notes:String(d.notes||d.note||''),tags:normTags(d.tags)})});
+    o.doses.push({id:String(d.id||uid()),substance:String(d.substance||d.name||''),strain:String(d.strain||''),amount:num(d.amount??d.dose),unit:String(d.unit||'µg'),date:d.date,time:timeOf(d.time),notes:String(d.notes||d.note||''),tags:normTags(d.tags)})});
   const cl=raw.checkins||raw.checkIns||raw.check_ins||[];
   (Array.isArray(cl)?cl:[]).forEach(c=>{if(!c||!isDate(c.date))return;const r=c.ratings||c;
     const n={id:String(c.id||uid()),date:c.date,note:String(c.note||c.notes||''),tags:normTags(c.tags)};
@@ -272,7 +272,8 @@ function viewToday(){
   '<div class="hero '+cls+'"><div class="big">'+big+'</div><div>'+esc(sub)+'</div></div>'+
   (doses.length?'<div class="card"><h2>Logged today</h2>'+doses.map(doseHtml).join('')+'</div>':'')+
   '<div class="card"><h2>Log a dose</h2>'+
-   '<label for="d-sub">Substance</label><input type="text" id="d-sub" list="subs" value="'+esc(S.settings.substance)+'" placeholder="e.g. Psilocybin" autocapitalize="sentences">'+
+   '<div class="row"><div><label for="d-sub">Substance</label><input type="text" id="d-sub" list="subs" value="'+esc(S.settings.substance)+'" autocapitalize="sentences"></div><div><label for="d-strain">Strain</label><input type="text" id="d-strain" list="strains" value="'+esc(S.settings.strain)+'" placeholder="e.g. Geppetto" autocapitalize="words"></div></div>'+
+   '<datalist id="strains">'+[...new Set(S.doses.map(d=>d.strain).filter(Boolean))].map(s=>'<option value="'+esc(s)+'">').join('')+'</datalist>'+
    '<datalist id="subs">'+[...new Set(S.doses.map(d=>d.substance).filter(Boolean))].map(s=>'<option value="'+esc(s)+'">').join('')+'</datalist>'+
    '<div class="row3"><div><label for="d-amt">Amount</label><input type="number" id="d-amt" inputmode="decimal" step="any" min="0" placeholder="0"></div>'+
    '<div><label for="d-unit">Unit</label><select id="d-unit">'+UNITS.map(u=>'<option'+(u===S.settings.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></div></div>'+
@@ -287,7 +288,7 @@ function viewToday(){
    '<button class="block" data-act="savecheckin">'+(ci?'Update check-in':'Save check-in')+'</button></div>';
 }
 function doseHtml(d){
-  return '<div class="entry"><div class="t"><b>'+esc(d.substance||'Dose')+' '+(d.amount!=null?esc(d.amount)+' '+esc(d.unit):'')+'</b><span class="mute">'+esc(d.time||'')+'</span></div>'+
+  return '<div class="entry"><div class="t"><b>'+esc(d.substance||'Dose')+(d.strain?' ('+esc(d.strain)+')':'')+' '+(d.amount!=null?esc(d.amount)+' '+esc(d.unit):'')+'</b><span class="mute">'+esc(d.time||'')+'</span></div>'+
    (d.tags.length?'<div>'+d.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>':'')+
    (d.notes?'<div class="mute">'+esc(d.notes)+'</div>':'')+
    '<button class="link" data-act="deldose" data-id="'+esc(d.id)+'">Delete</button></div>';
@@ -419,7 +420,7 @@ function viewSettings(){
   '<div class="card"><h2>Protocol</h2>'+Object.entries(PROTOS).map(([k,v])=>'<button class="proto'+(p===k?' on':'')+'" data-act="proto" data-v="'+k+'" aria-pressed="'+(p===k)+'"><b>'+v.name+'</b><span>'+v.desc+'</span></button>').join('')+
    (p!=='asneeded'?'<label for="st-start">Start date (day 1 of the schedule)</label><input type="date" id="st-start" value="'+s.startDate+'">':'')+
    (p==='custom'?'<div class="row"><div><label for="st-on">Dose days on</label><input type="number" id="st-on" inputmode="numeric" min="1" max="30" value="'+s.customOn+'"></div><div><label for="st-off">Rest days off</label><input type="number" id="st-off" inputmode="numeric" min="0" max="60" value="'+s.customOff+'"></div></div><label for="st-cn">What I did</label><textarea id="st-cn" placeholder="Describe your own protocol in your words">'+esc(s.customNote)+'</textarea>':'')+
-   '<div class="row"><div><label for="st-sub">Default substance</label><input type="text" id="st-sub" value="'+esc(s.substance)+'" autocapitalize="sentences"></div><div><label for="st-unit">Default unit</label><select id="st-unit">'+UNITS.map(u=>'<option'+(u===s.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></div></div></div>'+
+   '<div class="row"><div><label for="st-sub">Default substance</label><input type="text" id="st-sub" value="'+esc(s.substance)+'" autocapitalize="sentences"></div><div><label for="st-strain">Default strain</label><input type="text" id="st-strain" value="'+esc(s.strain)+'" autocapitalize="words"></div></div><div class="row"><div><label for="st-unit">Default unit</label><select id="st-unit">'+UNITS.map(u=>'<option'+(u===s.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></div><div></div></div></div>'+
   '<div class="card"><h2>Tolerance break or rest week</h2><p class="mute">Breaks show on the calendar and chart, and pause the dose schedule. Days inside a break are not counted in the cycle.</p>'+
    (S.breaks.length?S.breaks.slice().sort((a,b)=>b.start.localeCompare(a.start)).map(b=>'<div class="entry"><div class="t"><b>'+fmtShort(b.start)+' to '+fmtShort(b.end)+' '+b.end.slice(0,4)+'</b><button class="link" data-act="delbreak" data-id="'+esc(b.id)+'">Delete</button></div>'+(b.note?'<div class="mute">'+esc(b.note)+'</div>':'')+'</div>').join(''):'')+
    '<div class="row"><div><label for="br-s">From</label><input type="date" id="br-s" value="'+today()+'"></div><div><label for="br-e">To</label><input type="date" id="br-e" value="'+addDays(today(),6)+'"></div></div>'+
@@ -459,11 +460,11 @@ async function deliver(name,mime,text){
 }
 function csvCell(v){let s=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
 function toCSV(){
-  const head=['type','date','time','substance','amount','unit',...METRICS.map(m=>m[0]),'tags','notes'];
+  const head=['type','date','time','substance','strain','amount','unit',...METRICS.map(m=>m[0]),'tags','notes'];
   const rows=[head];
-  S.doses.slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).forEach(d=>rows.push(['dose',d.date,d.time,d.substance,d.amount,d.unit,...METRICS.map(()=>''),d.tags.join('; '),d.notes]));
-  S.checkins.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(c=>rows.push(['checkin',c.date,'','','','',...METRICS.map(([k])=>c[k]),c.tags.join('; '),c.note]));
-  S.breaks.forEach(b=>rows.push(['break',b.start,'','','','',...METRICS.map(()=>''),'','until '+b.end+(b.note?' '+b.note:'')]));
+  S.doses.slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).forEach(d=>rows.push(['dose',d.date,d.time,d.substance,d.strain,d.amount,d.unit,...METRICS.map(()=>''),d.tags.join('; '),d.notes]));
+  S.checkins.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(c=>rows.push(['checkin',c.date,'','','','','',...METRICS.map(([k])=>c[k]),c.tags.join('; '),c.note]));
+  S.breaks.forEach(b=>rows.push(['break',b.start,'','','','','',...METRICS.map(()=>''),'','until '+b.end+(b.note?' '+b.note:'')]));
   return rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
 }
 function icsText(){
@@ -520,8 +521,8 @@ const A={
     if(amt==null||amt<0){toast('Enter an amount');$('#d-amt').focus();return}
     if(!isDate(date)){toast('Choose a date');return}
     const sub=$('#d-sub').value.trim(),unit=$('#d-unit').value;
-    S.doses.push({id:uid(),substance:sub,amount:amt,unit,date,time:time||'',notes:$('#d-notes').value.trim(),tags:[...ui.tags.dose]});
-    S.settings.substance=sub||S.settings.substance;
+    S.doses.push({id:uid(),substance:sub,strain:$('#d-strain').value.trim(),amount:amt,unit,date,time:time||'',notes:$('#d-notes').value.trim(),tags:[...ui.tags.dose]});
+    S.settings.substance=sub||S.settings.substance;S.settings.strain=$('#d-strain').value.trim();
     if(save()){ui.tags.dose=new Set();ui.doseDate=null;toast('Dose saved');render()}
   },
   savecheckin:()=>{
@@ -571,6 +572,7 @@ document.addEventListener('change',e=>{
   else if(t.id==='st-off'){s.customOff=Math.max(0,parseInt(t.value)||0);save();render()}
   else if(t.id==='st-cn'){s.customNote=t.value;save()}
   else if(t.id==='st-sub'){s.substance=t.value.trim();save()}
+  else if(t.id==='st-strain'){s.strain=t.value.trim();save()}
   else if(t.id==='st-unit'){s.unit=t.value;save()}
   else if(t.id==='rm-t'){if(/^\d\d:\d\d$/.test(t.value)){s.reminderTime=t.value;save()}}
   else if(t.id==='cmpA'){ui.cmpA=t.value;render()}
