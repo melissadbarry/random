@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Microdose Tracker</title>
+<meta name="theme-color" content="#2f7d6d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Microdose">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1f2a27;--mute:#66726e;--acc:#2f7d6d;--acc-ink:#fff;--acc2:#e3f0ec;--line:#e3e0d8;--warn:#b4432a;--rest:#eef0f3;--brk:#e9e2f3}
+@media(prefers-color-scheme:dark){:root{--bg:#121816;--card:#1b2321;--ink:#e8eeec;--mute:#93a29d;--acc:#4fb3a0;--acc-ink:#0c1512;--acc2:#1f3530;--line:#2c3834;--warn:#ef8a6f;--rest:#222a28;--brk:#2f2a3d}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-top:env(safe-area-inset-top);-webkit-text-size-adjust:100%}
+main{max-width:600px;margin:0 auto;padding:14px 14px calc(88px + env(safe-area-inset-bottom))}
+h1{font-size:24px;margin:6px 0 12px}
+h2{font-size:18px;margin:0 0 8px}
+h3{font-size:15px;margin:14px 0 6px}
+p{margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.mute{color:var(--mute);font-size:14px}
+.small{font-size:13px}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input,select,textarea,button{font:inherit;color:inherit}
+input[type=text],input[type=number],input[type=date],input[type=time],input[type=password],select,textarea{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px;-webkit-appearance:none;appearance:none;min-height:44px}
+textarea{resize:vertical;min-height:90px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row3{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:10px}
+button{border:0;border-radius:12px;padding:12px 16px;background:var(--acc);color:var(--acc-ink);font-weight:600;min-height:44px;cursor:pointer}
+button.sec{background:var(--acc2);color:var(--ink)}
+button.danger{background:transparent;color:var(--warn);border:1px solid var(--warn)}
+button.link{background:none;color:var(--acc);padding:6px;min-height:0;font-weight:500}
+button.block{width:100%;margin-top:12px}
+.hero{border-radius:18px;padding:18px;margin-bottom:12px;background:var(--acc2);border:1px solid var(--line)}
+.hero.dose{background:var(--acc);color:var(--acc-ink)}
+.hero.break{background:var(--brk)}
+.hero .big{font-size:26px;font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}
+.chip{padding:7px 12px;min-height:36px;border-radius:999px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-weight:500;font-size:14px}
+.chip.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.addtag{display:flex;gap:8px;margin-top:6px}
+.addtag input{flex:1}
+.addtag button{padding:8px 14px}
+.proto{display:block;width:100%;text-align:left;background:var(--bg);border:2px solid var(--line);color:var(--ink);margin-bottom:8px;font-weight:400;padding:12px}
+.proto b{display:block}
+.proto span{font-size:14px;color:var(--mute)}
+.proto.on{border-color:var(--acc);background:var(--acc2)}
+.slider{margin:8px 0}
+.slider .top{display:flex;justify-content:space-between;font-size:15px}
+.slider input{width:100%;margin:6px 0;accent-color:var(--acc)}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;background:none;color:var(--mute);font-size:11px;font-weight:500;padding:8px 2px 6px;border-radius:0;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav button.on{color:var(--acc)}
+.seg{display:flex;background:var(--rest);border-radius:12px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;background:none;color:var(--mute);padding:8px}
+.seg button.on{background:var(--card);color:var(--ink)}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .h{font-size:12px;color:var(--mute);text-align:center}
+.cal button{aspect-ratio:1;padding:2px;min-height:0;background:var(--bg);color:var(--ink);font-weight:500;font-size:14px;border:2px solid transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;position:relative}
+.cal button.dose{background:var(--acc2)}
+.cal button.break{background:repeating-linear-gradient(45deg,var(--brk),var(--brk) 4px,transparent 4px,transparent 8px)}
+.cal button.today{border-color:var(--acc)}
+.cal button.sel{outline:2px solid var(--ink)}
+.cal button.out{visibility:hidden}
+.dots{display:flex;gap:3px;height:7px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.dots i.c{background:none;border:2px solid var(--warn);width:7px;height:7px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+.entry{border-top:1px solid var(--line);padding:10px 0}
+.entry:first-child{border-top:0}
+.entry .t{display:flex;justify-content:space-between;gap:8px}
+.tag{display:inline-block;font-size:12px;background:var(--acc2);border-radius:999px;padding:2px 8px;margin:2px 4px 2px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--mute);font-weight:500}
+.scroll{overflow-x:auto}
+.bar{height:8px;border-radius:4px;background:var(--rest);overflow:hidden;min-width:40px}
+.bar i{display:block;height:100%;background:var(--acc)}
+.bar.b i{background:#9a7bd1}
+svg.chart{width:100%;height:auto;display:block}
+.note{background:var(--rest);border-radius:12px;padding:10px;font-size:13px;color:var(--mute);margin:8px 0}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%}
+#toast.on{opacity:1}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet form{background:var(--card);width:100%;max-width:600px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet .btns{display:flex;gap:10px;margin-top:14px}
+.sheet .btns button{flex:1}
+#lock{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px}
+#lock[hidden],#shield[hidden]{display:none}
+#lock .box{width:100%;max-width:340px;text-align:center}
+#lock input{text-align:center;font-size:24px;letter-spacing:6px}
+#shield{position:fixed;inset:0;z-index:60;background:var(--bg)}
+.err{color:var(--warn);font-size:14px;min-height:20px;margin-top:6px}
+.saved{font-size:13px;color:var(--mute);height:18px}
+ol{padding-left:20px;margin:6px 0}
+li{margin-bottom:4px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<div id="toast" role="status"></div>
+<div id="lock" hidden>
+  <div class="box">
+    <h1>Microdose Tracker</h1>
+    <p class="mute">Enter your PIN</p>
+    <form id="lockform" autocomplete="off">
+      <input id="lockpin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" aria-label="PIN" autocomplete="off">
+      <div class="err" id="lockerr"></div>
+      <button class="block" type="submit">Unlock</button>
+    </form>
+    <button class="link" id="forgot" type="button">Forgot PIN? Erase all data</button>
+  </div>
+</div>
+<div id="shield" hidden></div>
+<script>
+"use strict";
+/* ---------- constants & helpers ---------- */
+const KEY='microdose-tracker:v2';
+const METRICS=[['mood','Mood','#2f7d6d'],['energy','Energy','#d98e04'],['focus','Focus','#3b6fb6'],['creativity','Creativity','#8a54b8'],['anxiety','Anxiety','#c4473a'],['sleep','Sleep','#5d6b7a']];
+const DEFAULT_TAGS=['headache','nausea','calm','anxious','creative','tired','focused','irritable','energetic','low mood'];
+const PROTOS={
+  fadiman:{name:'Fadiman',desc:'Dose on day 1, then two rest days, repeating every third day.',on:1,off:2},
+  everyother:{name:'Every other day',desc:'Dose one day, rest the next, repeating.',on:1,off:1},
+  stamets:{name:'Stamets',desc:'Dose every fourth day, with three rest days in between.',on:1,off:3},
+  custom:{name:'Custom',desc:'Your own number of dose days on and rest days off.'},
+  asneeded:{name:'As needed',desc:'No fixed schedule. Dose only when you choose to.'}
+};
+const UNITS=['µg','mg','g','mL','drops','caps','other'];
+const TABS=[['today','Today','<path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/><circle cx="12" cy="12" r="4"/>'],
+ ['calendar','Calendar','<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'],
+ ['journal','Journal','<path d="M6 4h11a1 1 0 011 1v15H7a1 1 0 01-1-1V4z"/><path d="M9 9h6M9 13h6"/>'],
+ ['insights','Insights','<path d="M4 19V5M4 19h16"/><path d="M8 15l4-5 3 3 4-6"/>'],
+ ['settings','Settings','<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>']];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return iso(d)};
+const diff=(a,b)=>Math.round((pd(b)-pd(a))/864e5);
+const today=()=>iso(new Date());
+const nowTime=()=>{const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes())};
+const fmtDate=s=>pd(s).toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+const fmtShort=s=>pd(s).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const monthName=m=>pd(m+'-01').toLocaleDateString(undefined,{month:'long',year:'numeric'});
+const isDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
+const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const f1=v=>v==null?'–':(Math.round(v*10)/10).toString();
+
+/* ---------- data ---------- */
+function blank(){return{version:2,settings:{protocol:'asneeded',startDate:'',customOn:1,customOff:2,customNote:'',substance:'',unit:'µg',reminderTime:'08:00',pin:null},doses:[],checkins:[],breaks:[],reflections:'',tags:[]}}
+function num(v){const n=parseFloat(v);return isFinite(n)?n:null}
+function timeOf(v){return /^\d{1,2}:\d{2}/.test(v||'')?pad(parseInt(v))+':'+String(v).split(':')[1].slice(0,2):''}
+function normTags(t){return Array.isArray(t)?[...new Set(t.map(x=>String(x).trim().toLowerCase()).filter(Boolean))]:(typeof t==='string'&&t?normTags(t.split(',')):[])}
+/* Accepts old and new backups. Missing fields get defaults. */
+function normalize(raw){
+  const o=blank();if(!raw||typeof raw!=='object')return o;
+  const st=raw.settings||raw.config||{};
+  const s=o.settings;
+  s.protocol=PROTOS[st.protocol]?st.protocol:'asneeded';
+  s.startDate=isDate(st.startDate)?st.startDate:(isDate(st.start)?st.start:'');
+  s.customOn=Math.max(1,parseInt(st.customOn??st.daysOn??st.on)||1);
+  s.customOff=Math.max(0,parseInt(st.customOff??st.daysOff??st.off)||0);
+  s.customNote=String(st.customNote||st.customDescription||st.whatIDid||'');
+  s.substance=String(st.substance||'');s.unit=st.unit||'µg';
+  s.reminderTime=/^\d\d:\d\d$/.test(st.reminderTime||'')?st.reminderTime:'08:00';
+  s.pin=st.pin&&st.pin.hash&&st.pin.salt?st.pin:null;
+  const dl=raw.doses||raw.dose||raw.doseLog||[];
+  (Array.isArray(dl)?dl:[]).forEach(d=>{if(!d||!isDate(d.date))return;
+    o.doses.push({id:String(d.id||uid()),substance:String(d.substance||d.name||''),amount:num(d.amount??d.dose),unit:String(d.unit||'µg'),date:d.date,time:timeOf(d.time),notes:String(d.notes||d.note||''),tags:normTags(d.tags)})});
+  const cl=raw.checkins||raw.checkIns||raw.check_ins||[];
+  (Array.isArray(cl)?cl:[]).forEach(c=>{if(!c||!isDate(c.date))return;const r=c.ratings||c;
+    const n={id:String(c.id||uid()),date:c.date,note:String(c.note||c.notes||''),tags:normTags(c.tags)};
+    METRICS.forEach(([k])=>{const v=num(r[k]);n[k]=v==null?null:Math.min(10,Math.max(1,v))});
+    o.checkins.push(n)});
+  (Array.isArray(raw.breaks)?raw.breaks:[]).forEach(b=>{if(b&&isDate(b.start)&&isDate(b.end)&&b.end>=b.start)o.breaks.push({id:String(b.id||uid()),start:b.start,end:b.end,note:String(b.note||'')})});
+  o.reflections=String(raw.reflections??raw.reflection??'');
+  o.tags=normTags(raw.tags||raw.customTags);
+  return o;
+}
+let S;
+function load(){try{S=normalize(JSON.parse(localStorage.getItem(KEY)))}catch(e){S=blank()}}
+let cache={};
+function save(){cache={};try{localStorage.setItem(KEY,JSON.stringify(S));return true}catch(e){toast('Could not save: storage is full or blocked.');return false}}
+function allTags(){const u=new Set(DEFAULT_TAGS);S.tags.forEach(t=>u.add(t));S.doses.forEach(d=>d.tags.forEach(t=>u.add(t)));S.checkins.forEach(d=>d.tags.forEach(t=>u.add(t)));return[...u]}
+
+/* ---------- schedule ---------- */
+function cyc(){const p=S.settings.protocol;if(p==='asneeded')return null;if(p==='custom')return{on:S.settings.customOn,off:S.settings.customOff};return PROTOS[p]}
+function inBreak(s){return S.breaks.some(b=>s>=b.start&&s<=b.end)}
+function status(s){
+  if(cache[s])return cache[s];
+  let r;const p=cyc(),st=S.settings.startDate;
+  if(inBreak(s))r='break';
+  else if(!p||!st||s<st)r='none';
+  else{let n=0;for(let d=st;d<s;d=addDays(d,1))if(!inBreak(d))n++;r=n%(p.on+p.off)<p.on?'dose':'rest'}
+  return cache[s]=r;
+}
+function nextDoseDay(from){for(let i=1;i<=400;i++){const d=addDays(from,i);if(status(d)==='dose')return d}return null}
+function breakEnd(s){const b=S.breaks.find(b=>s>=b.start&&s<=b.end);return b?b.end:null}
+
+/* ---------- UI state ---------- */
+const ui={tab:'today',cal:today().slice(0,7),sel:today(),sub:'trends',range:'3m',metrics:new Set(['mood','energy','focus']),
+  tags:{dose:new Set(),checkin:new Set()},doseDate:null,cmpA:'',cmpB:''};
+let toastT;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2200)}
+
+function ask({title,body='',fields=[],ok='OK',danger=false}){
+  return new Promise(res=>{
+    const w=document.createElement('div');w.className='sheet';
+    w.innerHTML='<form autocomplete="off"><h2>'+esc(title)+'</h2>'+(body?'<p class="mute">'+body+'</p>':'')+
+      fields.map(f=>'<label>'+esc(f.label)+'<input type="'+(f.type||'password')+'" '+(f.pin?'inputmode="numeric" pattern="[0-9]*" maxlength="8" ':'')+'name="'+f.id+'" autocomplete="off"></label>').join('')+
+      '<div class="err"></div><div class="btns"><button type="button" class="sec" data-x>Cancel</button><button type="submit" class="'+(danger?'danger':'')+'">'+esc(ok)+'</button></div></form>';
+    document.body.appendChild(w);
+    const form=w.querySelector('form'),err=w.querySelector('.err');
+    const close=v=>{w.remove();res(v)};
+    w.querySelector('[data-x]').onclick=()=>close(null);
+    w.addEventListener('click',e=>{if(e.target===w)close(null)});
+    form.onsubmit=async e=>{e.preventDefault();const v={};fields.forEach(f=>v[f.id]=form.elements[f.id].value);
+      if(form.validate){const m=await form.validate(v);if(m){err.textContent=m;return}}close(v)};
+    w.form=form;w.err=err;
+    const first=form.querySelector('input');if(first)setTimeout(()=>first.focus(),50);
+    ask.last=w;
+  });
+}
+/* variant with validation callback */
+function askV(opts,validate){const p=ask(opts);ask.last.querySelector('form').validate=validate;return p}
+
+/* ---------- views ---------- */
+function tagsBlock(scope){
+  const sel=ui.tags[scope];
+  return '<div class="chips" id="tags-'+scope+'">'+tagChips(scope)+'</div>'+
+    '<div class="addtag"><input type="text" id="newtag-'+scope+'" placeholder="Add a tag" maxlength="30" aria-label="New tag"><button type="button" class="sec" data-act="addtag" data-scope="'+scope+'">Add</button></div>';
+}
+function tagChips(scope){const sel=ui.tags[scope];return allTags().map(t=>'<button type="button" class="chip'+(sel.has(t)?' on':'')+'" data-act="tag" data-scope="'+scope+'" data-tag="'+esc(t)+'" aria-pressed="'+sel.has(t)+'">'+esc(t)+'</button>').join('')}
+
+function viewToday(){
+  const t=today(),st=status(t),doses=S.doses.filter(d=>d.date===t).sort((a,b)=>a.time.localeCompare(b.time));
+  const p=S.settings.protocol,nx=nextDoseDay(t);
+  let cls='',big='',sub='';
+  if(st==='break'){cls='break';big='Break';sub='Tolerance break until '+fmtDate(breakEnd(t))+'. No doses are scheduled.'}
+  else if(st==='dose'){cls='dose';big='Dose day';sub=doses.length?'Logged '+doses.length+' dose'+(doses.length>1?'s':'')+' today.':'No dose logged yet.'}
+  else if(st==='rest'){big='Rest day';sub=nx?'Next dose day: '+fmtDate(nx)+'.':''}
+  else if(p==='asneeded'){big='As needed';sub='No fixed schedule. Log a dose whenever you take one.'}
+  else if(!S.settings.startDate){big='Set a start date';sub='Choose your protocol start date in Settings to see dose and rest days.'}
+  else{big='Not started';sub='Your protocol starts '+fmtDate(S.settings.startDate)+'.'}
+  const ci=S.checkins.find(c=>c.date===t);
+  const dd=ui.doseDate||t;
+  return '<h1>Today</h1><p class="mute" style="margin-top:-8px">'+fmtDate(t)+'</p>'+
+  '<div class="hero '+cls+'"><div class="big">'+big+'</div><div>'+esc(sub)+'</div></div>'+
+  (doses.length?'<div class="card"><h2>Logged today</h2>'+doses.map(doseHtml).join('')+'</div>':'')+
+  '<div class="card"><h2>Log a dose</h2>'+
+   '<label for="d-sub">Substance</label><input type="text" id="d-sub" list="subs" value="'+esc(S.settings.substance)+'" placeholder="e.g. Psilocybin" autocapitalize="sentences">'+
+   '<datalist id="subs">'+[...new Set(S.doses.map(d=>d.substance).filter(Boolean))].map(s=>'<option value="'+esc(s)+'">').join('')+'</datalist>'+
+   '<div class="row3"><div><label for="d-amt">Amount</label><input type="number" id="d-amt" inputmode="decimal" step="any" min="0" placeholder="0"></div>'+
+   '<div><label for="d-unit">Unit</label><select id="d-unit">'+UNITS.map(u=>'<option'+(u===S.settings.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></div></div>'+
+   '<div class="row"><div><label for="d-date">Date</label><input type="date" id="d-date" value="'+dd+'"></div><div><label for="d-time">Time</label><input type="time" id="d-time" value="'+nowTime()+'"></div></div>'+
+   '<label>Side effects and tags</label>'+tagsBlock('dose')+
+   '<label for="d-notes">Notes</label><textarea id="d-notes" placeholder="Optional"></textarea>'+
+   '<button class="block" data-act="savedose">Save dose</button></div>'+
+  '<div class="card"><h2>Daily check-in</h2><p class="mute">'+(ci?'Already saved today. Saving again updates it.':'Rate how today feels, 1 to 10.')+'</p>'+
+   METRICS.map(([k,l])=>{const v=ci&&ci[k]!=null?ci[k]:5;return '<div class="slider"><div class="top"><span>'+l+(k==='anxiety'?' <span class="mute small">(higher = more anxious)</span>':'')+'</span><b id="v-'+k+'">'+v+'</b></div><input type="range" min="1" max="10" step="1" value="'+v+'" id="s-'+k+'" data-slider="'+k+'" aria-label="'+l+'"></div>'}).join('')+
+   '<label>Side effects and tags</label>'+tagsBlock('checkin')+
+   '<label for="c-note">Note</label><textarea id="c-note" placeholder="Optional">'+esc(ci?ci.note:'')+'</textarea>'+
+   '<button class="block" data-act="savecheckin">'+(ci?'Update check-in':'Save check-in')+'</button></div>';
+}
+function doseHtml(d){
+  return '<div class="entry"><div class="t"><b>'+esc(d.substance||'Dose')+' '+(d.amount!=null?esc(d.amount)+' '+esc(d.unit):'')+'</b><span class="mute">'+esc(d.time||'')+'</span></div>'+
+   (d.tags.length?'<div>'+d.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>':'')+
+   (d.notes?'<div class="mute">'+esc(d.notes)+'</div>':'')+
+   '<button class="link" data-act="deldose" data-id="'+esc(d.id)+'">Delete</button></div>';
+}
+function ciHtml(c){
+  return '<div class="entry"><div class="t"><b>Check-in</b></div><div class="mute">'+METRICS.filter(([k])=>c[k]!=null).map(([k,l])=>l+' '+c[k]).join(' · ')+'</div>'+
+   (c.tags.length?'<div>'+c.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>':'')+
+   (c.note?'<div class="mute">'+esc(c.note)+'</div>':'')+
+   '<button class="link" data-act="delcheckin" data-id="'+esc(c.id)+'">Delete</button></div>';
+}
+
+function viewCalendar(){
+  const [y,m]=ui.cal.split('-').map(Number),first=new Date(y,m-1,1),lead=(first.getDay()+6)%7,days=new Date(y,m,0).getDate();
+  const t=today();let cells='';
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d=>cells+='<div class="h">'+d+'</div>');
+  for(let i=0;i<lead;i++)cells+='<button class="out" disabled></button>';
+  for(let d=1;d<=days;d++){
+    const s=ui.cal+'-'+pad(d),st=status(s),hasD=S.doses.some(x=>x.date===s),hasC=S.checkins.some(x=>x.date===s);
+    cells+='<button class="'+(st==='dose'?'dose ':'')+(st==='break'?'break ':'')+(s===t?'today ':'')+(s===ui.sel?'sel':'')+'" data-act="calday" data-date="'+s+'" aria-label="'+fmtDate(s)+(st==='break'?', break':st==='dose'?', dose day':'')+'">'+d+'<span class="dots">'+(hasD?'<i></i>':'')+(hasC?'<i class="c"></i>':'')+'</span></button>';
+  }
+  const sel=ui.sel,st=status(sel),ds=S.doses.filter(x=>x.date===sel),cs=S.checkins.filter(x=>x.date===sel);
+  const lbl={dose:'Scheduled dose day',rest:'Rest day',break:'Tolerance break',none:'No schedule'}[st];
+  return '<h1>Calendar</h1><div class="card"><div class="t" style="display:flex;justify-content:space-between;align-items:center"><button class="sec" data-act="calprev" aria-label="Previous month">‹</button><b>'+monthName(ui.cal)+'</b><button class="sec" data-act="calnext" aria-label="Next month">›</button></div><div class="cal" style="margin-top:10px">'+cells+'</div>'+
+   '<div class="legend"><span><i style="background:var(--acc2);border:1px solid var(--line)"></i>Dose day</span><span><i style="background:var(--brk)"></i>Break</span><span><i style="background:var(--acc);border-radius:50%"></i>Dose logged</span><span><i style="border:2px solid var(--warn);border-radius:50%;background:none"></i>Check-in</span></div></div>'+
+   '<div class="card"><h2>'+fmtDate(sel)+'</h2><p class="mute">'+lbl+'</p>'+ds.map(doseHtml).join('')+cs.map(ciHtml).join('')+
+   (!ds.length&&!cs.length?'<p class="mute">Nothing logged.</p>':'')+
+   '<button class="sec block" data-act="logon">Log a dose on this date</button></div>';
+}
+
+function viewJournal(){
+  const dates=[...new Set([...S.doses.map(d=>d.date),...S.checkins.map(c=>c.date)])].sort().reverse();
+  return '<h1>Journal</h1>'+(dates.length?dates.map(d=>'<div class="card"><h2>'+fmtDate(d)+(d.slice(0,4)!==today().slice(0,4)?' '+d.slice(0,4):'')+'</h2>'+
+    S.doses.filter(x=>x.date===d).sort((a,b)=>a.time.localeCompare(b.time)).map(doseHtml).join('')+S.checkins.filter(x=>x.date===d).map(ciHtml).join('')+'</div>').join(''):
+    '<div class="card"><p class="mute">Nothing here yet. Doses and check-ins you log will appear in this list.</p></div>');
+}
+
+/* --- insights --- */
+function bucket(t){if(!t)return null;const h=parseInt(t);return h<12?'Morning':h<17?'Afternoon':'Evening'}
+function viewInsights(){
+  const seg='<div class="seg"><button class="'+(ui.sub==='trends'?'on':'')+'" data-act="sub" data-v="trends">Trends</button><button class="'+(ui.sub==='reflections'?'on':'')+'" data-act="sub" data-v="reflections">Reflections</button></div>';
+  if(ui.sub==='reflections')return '<h1>Insights</h1>'+seg+'<div class="card"><h2>Reflections</h2><p class="mute">Write as much as you like. It saves as you type.</p><textarea id="refl" style="min-height:55vh" placeholder="What are you noticing?">'+esc(S.reflections)+'</textarea><div class="saved" id="refl-s" aria-live="polite"></div></div>';
+  return '<h1>Insights</h1>'+seg+chartCard()+monthsCard()+compareCard()+tagCard()+todCard();
+}
+function chartCard(){
+  const end=today(),cis=S.checkins.filter(c=>c.date<=end).sort((a,b)=>a.date.localeCompare(b.date));
+  const span0={'30d':30,'3m':91,'6m':182,'1y':365}[ui.range];
+  const firstDate=[...S.checkins,...S.doses].map(x=>x.date).sort()[0];
+  let start=ui.range==='all'?(firstDate||addDays(end,-30)):addDays(end,-span0);
+  if(diff(start,end)<7)start=addDays(end,-7);
+  const W=340,H=210,L=26,R=8,T=10,B=26,span=diff(start,end),X=d=>L+diff(start,d)/span*(W-L-R),Y=v=>T+(10-v)/9*(H-T-B);
+  let g='';
+  [1,5,10].forEach(v=>g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)"/><text x="'+(L-5)+'" y="'+(Y(v)+4)+'" font-size="10" text-anchor="end" fill="var(--mute)">'+v+'</text>');
+  S.breaks.forEach(b=>{const s=b.start<start?start:b.start,e=b.end>end?end:b.end;if(e<start||s>end)return;
+    const x1=X(s)-2,x2=Math.max(X(e)+2,x1+4);g+='<rect x="'+x1+'" y="'+T+'" width="'+(x2-x1)+'" height="'+(H-T-B)+'" fill="var(--brk)" opacity=".9"><title>Break '+b.start+' to '+b.end+'</title></rect>'});
+  const lab=[start,addDays(start,Math.round(span/2)),end];
+  lab.forEach((d,i)=>g+='<text x="'+X(d)+'" y="'+(H-8)+'" font-size="10" text-anchor="'+(i===0?'start':i===2?'end':'middle')+'" fill="var(--mute)">'+fmtShort(d)+'</text>');
+  let any=false;
+  METRICS.forEach(([k,l,c])=>{if(!ui.metrics.has(k))return;
+    const pts=cis.filter(x=>x.date>=start&&x[k]!=null);if(!pts.length)return;any=true;
+    const segs=[];let cur=[];pts.forEach((p,i)=>{if(i&&diff(pts[i-1].date,p.date)>3){segs.push(cur);cur=[]}cur.push(p)});segs.push(cur);
+    segs.forEach(sg=>g+='<polyline fill="none" stroke="'+c+'" stroke-width="2" stroke-linejoin="round" '+(k==='anxiety'?'stroke-dasharray="5 3" ':'')+'points="'+sg.map(p=>X(p.date).toFixed(1)+','+Y(p[k]).toFixed(1)).join(' ')+'"/>');
+    g+=
+      pts.map(p=>'<circle cx="'+X(p.date).toFixed(1)+'" cy="'+Y(p[k]).toFixed(1)+'" r="'+(pts.length>60?1.5:3)+'" fill="'+c+'"><title>'+l+' '+p[k]+' on '+p.date+'</title></circle>').join('')});
+  const dd=[...new Set(S.doses.filter(d=>d.date>=start&&d.date<=end).map(d=>d.date))];
+  dd.forEach(d=>g+='<path d="M'+(X(d)-4)+','+(H-B)+' l4,-7 l4,7z" fill="var(--ink)"><title>Dose '+d+'</title></path>');
+  return '<div class="card"><h2>Trends</h2><div class="chips">'+[['30d','30d'],['3m','3m'],['6m','6m'],['1y','1y'],['all','All']].map(([v,l])=>'<button class="chip'+(ui.range===v?' on':'')+'" data-act="range" data-v="'+v+'">'+l+'</button>').join('')+'</div>'+
+   '<svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Check-in ratings over time">'+g+'</svg>'+(any?'':'<p class="mute">No check-ins in this range yet.</p>')+
+   '<div class="chips">'+METRICS.map(([k,l,c])=>'<button class="chip'+(ui.metrics.has(k)?' on':'')+'" data-act="metric" data-v="'+k+'" style="'+(ui.metrics.has(k)?'background:'+c+';border-color:'+c+';color:#fff':'border-color:'+c)+'">'+l+'</button>').join('')+'</div>'+
+   '<div class="legend"><span>▲ Dose logged</span><span><i style="background:var(--brk)"></i>Break</span><span>Dashed line: anxiety</span></div></div>';
+}
+function monthGroups(){const m={};S.checkins.forEach(c=>(m[c.date.slice(0,7)]=m[c.date.slice(0,7)]||[]).push(c));return m}
+function monthsCard(){
+  const g=monthGroups(),ms=Object.keys(g).sort().reverse();
+  if(!ms.length)return '<div class="card"><h2>Month by month</h2><p class="mute">Averages will appear after your first check-ins.</p></div>';
+  return '<div class="card"><h2>Month by month</h2><div class="scroll"><table><tr><th>Month</th>'+METRICS.map(([k,l])=>'<th>'+l.slice(0,3)+'</th>').join('')+'<th>n</th></tr>'+
+   ms.map(m=>'<tr><td>'+pd(m+'-01').toLocaleDateString(undefined,{month:'short',year:'2-digit'})+'</td>'+METRICS.map(([k])=>'<td>'+f1(avg(g[m].filter(c=>c[k]!=null).map(c=>c[k])))+'</td>').join('')+'<td>'+g[m].length+'</td></tr>').join('')+'</table></div></div>';
+}
+function compareCard(){
+  const g=monthGroups(),ms=[...new Set([...Object.keys(g),...S.doses.map(d=>d.date.slice(0,7))])].sort().reverse();
+  if(ms.length<1)return '';
+  if(!ms.includes(ui.cmpA))ui.cmpA=ms[0];if(!ms.includes(ui.cmpB))ui.cmpB=ms[1]||ms[0];
+  const opt=v=>ms.map(m=>'<option value="'+m+'"'+(m===v?' selected':'')+'>'+monthName(m)+'</option>').join('');
+  const a=g[ui.cmpA]||[],b=g[ui.cmpB]||[];
+  const dc=m=>{const d=S.doses.filter(x=>x.date.slice(0,7)===m);return[d.length,new Set(d.map(x=>x.date)).size]};
+  const [da,ya]=dc(ui.cmpA),[db,yb]=dc(ui.cmpB);
+  return '<div class="card"><h2>Compare months</h2><div class="row"><div><label for="cmpA">Month A</label><select id="cmpA">'+opt(ui.cmpA)+'</select></div><div><label for="cmpB">Month B</label><select id="cmpB">'+opt(ui.cmpB)+'</select></div></div>'+
+   '<table style="margin-top:8px"><tr><th></th><th>A</th><th>B</th><th>Change</th></tr>'+
+   METRICS.map(([k,l])=>{const x=avg(a.filter(c=>c[k]!=null).map(c=>c[k])),y=avg(b.filter(c=>c[k]!=null).map(c=>c[k]));return '<tr><td>'+l+'</td><td>'+f1(x)+'</td><td>'+f1(y)+'</td><td>'+(x!=null&&y!=null?(x-y>0?'+':'')+f1(x-y):'–')+'</td></tr>'}).join('')+
+   '<tr><td>Check-ins</td><td>'+a.length+'</td><td>'+b.length+'</td><td></td></tr><tr><td>Doses</td><td>'+da+'</td><td>'+db+'</td><td></td></tr><tr><td>Dose days</td><td>'+ya+'</td><td>'+yb+'</td><td></td></tr></table></div>';
+}
+function tagCard(){
+  const days={};
+  const add=(date,tags)=>{const o=days[date]=days[date]||{tags:new Set(),dose:false,has:false};tags.forEach(t=>o.tags.add(t))};
+  S.doses.forEach(d=>{add(d.date,d.tags);days[d.date].dose=true});
+  S.checkins.forEach(c=>{add(c.date,c.tags);days[c.date].has=true});
+  const list=Object.entries(days).filter(([d])=>!inBreak(d));
+  const doseDays=list.filter(([,o])=>o.dose),other=list.filter(([,o])=>!o.dose&&o.has);
+  const counts={};list.forEach(([,o])=>o.tags.forEach(t=>counts[t]=(counts[t]||0)+1));
+  const tags=Object.keys(counts).sort((a,b)=>counts[b]-counts[a]);
+  if(!tags.length)return '<div class="card"><h2>Tags</h2><p class="mute">Add tags when you log a dose or check-in and their frequency will show here, split by dose days and other days.</p></div>';
+  const pc=(arr,t)=>arr.length?arr.filter(([,o])=>o.tags.has(t)).length/arr.length:null;
+  const bar=(v,cls)=>'<div class="bar '+cls+'" title="'+(v==null?'no days':Math.round(v*100)+'%')+'"><i style="width:'+(v==null?0:Math.round(v*100))+'%"></i></div>';
+  return '<div class="card"><h2>Tags</h2><p class="mute">Share of days with each tag. '+doseDays.length+' dose days, '+other.length+' other days with a check-in (breaks excluded).</p>'+
+   '<div class="scroll"><table><tr><th>Tag</th><th>Days</th><th style="width:30%">Dose days</th><th style="width:30%">Other days</th></tr>'+
+   tags.map(t=>{const a=pc(doseDays,t),b=pc(other,t);return '<tr><td>'+esc(t)+'</td><td>'+counts[t]+'</td><td>'+bar(a,'')+'<span class="small mute">'+(a==null?'–':Math.round(a*100)+'%')+'</span></td><td>'+bar(b,'b')+'<span class="small mute">'+(b==null?'–':Math.round(b*100)+'%')+'</span></td></tr>'}).join('')+'</table></div></div>';
+}
+function todCard(){
+  const B={Morning:{n:0,days:[]},Afternoon:{n:0,days:[]},Evening:{n:0,days:[]}};
+  const first={};
+  S.doses.filter(d=>d.time&&!inBreak(d.date)).forEach(d=>{const b=bucket(d.time);B[b].n++;if(!first[d.date]||d.time<first[d.date].time)first[d.date]=d});
+  Object.values(first).forEach(d=>B[bucket(d.time)].days.push(d.date));
+  const doseDates=new Set(S.doses.map(d=>d.date));
+  const rows=Object.entries(B).map(([k,v])=>[k,v.n,S.checkins.filter(c=>v.days.includes(c.date))]);
+  const none=S.checkins.filter(c=>!doseDates.has(c.date)&&!inBreak(c.date));
+  rows.push(['No dose',null,none]);
+  if(!S.doses.length)return '<div class="card"><h2>Time of day</h2><p class="mute">Log doses with a time to compare morning, afternoon and evening against your check-in ratings.</p></div>';
+  return '<div class="card"><h2>Time of day</h2><p class="mute">Check-in ratings on days when your first dose was in each part of the day. Morning is before 12:00, afternoon 12:00 to 16:59, evening 17:00 on.</p>'+
+   '<div class="scroll"><table><tr><th>When</th><th>Doses</th>'+METRICS.map(([k,l])=>'<th>'+l.slice(0,3)+'</th>').join('')+'<th>n</th></tr>'+
+   rows.map(([k,n,cs])=>'<tr><td>'+k+'</td><td>'+(n==null?'–':n)+'</td>'+METRICS.map(([m])=>'<td>'+f1(avg(cs.filter(c=>c[m]!=null).map(c=>c[m])))+'</td>').join('')+'<td>'+cs.length+'</td></tr>').join('')+'</table></div>'+
+   '<div class="note">n is the number of check-ins behind each row. Small samples and everything else in your day also shape these numbers, so treat them as patterns to notice, not proof.</div></div>';
+}
+
+/* --- settings --- */
+function viewSettings(){
+  const s=S.settings,p=s.protocol;
+  return '<h1>Settings</h1>'+
+  '<div class="card"><h2>Protocol</h2>'+Object.entries(PROTOS).map(([k,v])=>'<button class="proto'+(p===k?' on':'')+'" data-act="proto" data-v="'+k+'" aria-pressed="'+(p===k)+'"><b>'+v.name+'</b><span>'+v.desc+'</span></button>').join('')+
+   (p!=='asneeded'?'<label for="st-start">Start date (day 1 of the schedule)</label><input type="date" id="st-start" value="'+s.startDate+'">':'')+
+   (p==='custom'?'<div class="row"><div><label for="st-on">Dose days on</label><input type="number" id="st-on" inputmode="numeric" min="1" max="30" value="'+s.customOn+'"></div><div><label for="st-off">Rest days off</label><input type="number" id="st-off" inputmode="numeric" min="0" max="60" value="'+s.customOff+'"></div></div><label for="st-cn">What I did</label><textarea id="st-cn" placeholder="Describe your own protocol in your words">'+esc(s.customNote)+'</textarea>':'')+
+   '<div class="row"><div><label for="st-sub">Default substance</label><input type="text" id="st-sub" value="'+esc(s.substance)+'" autocapitalize="sentences"></div><div><label for="st-unit">Default unit</label><select id="st-unit">'+UNITS.map(u=>'<option'+(u===s.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></div></div></div>'+
+  '<div class="card"><h2>Tolerance break or rest week</h2><p class="mute">Breaks show on the calendar and chart, and pause the dose schedule. Days inside a break are not counted in the cycle.</p>'+
+   (S.breaks.length?S.breaks.slice().sort((a,b)=>b.start.localeCompare(a.start)).map(b=>'<div class="entry"><div class="t"><b>'+fmtShort(b.start)+' to '+fmtShort(b.end)+' '+b.end.slice(0,4)+'</b><button class="link" data-act="delbreak" data-id="'+esc(b.id)+'">Delete</button></div>'+(b.note?'<div class="mute">'+esc(b.note)+'</div>':'')+'</div>').join(''):'')+
+   '<div class="row"><div><label for="br-s">From</label><input type="date" id="br-s" value="'+today()+'"></div><div><label for="br-e">To</label><input type="date" id="br-e" value="'+addDays(today(),6)+'"></div></div>'+
+   '<label for="br-n">Note</label><input type="text" id="br-n" placeholder="Optional" maxlength="80">'+
+   '<button class="block" data-act="addbreak">Add break</button></div>'+
+  '<div class="card"><h2>Reminders</h2><p class="mute">iPhone web apps cannot send reliable notifications. Instead, download a calendar file with your dose-day reminders and add it to the Calendar app, which does notify you.</p>'+
+   '<label for="rm-t">Reminder time</label><input type="time" id="rm-t" value="'+s.reminderTime+'">'+
+   '<button class="block" data-act="ics">Download reminders (.ics)</button>'+
+   '<h3>Import on iPhone</h3><ol class="small"><li>Tap Download. In the share sheet choose Save to Files.</li><li>Open the Files app and tap the .ics file.</li><li>Tap Add All in the Calendar screen that appears. Choose a calendar you can delete later.</li><li>Calendar app: Settings, Default Alert Times, so alerts are on. Each event has an alert at the reminder time.</li></ol>'+
+   '<p class="mute small">If you change your protocol, start date or breaks, delete the old events (they are all named "Dose day") and import a fresh file.</p></div>'+
+  '<div class="card"><h2>PIN lock</h2>'+(s.pin?'<p>PIN lock is on.</p><div class="row"><button class="sec" data-act="changepin">Change PIN</button><button class="danger" data-act="offpin">Turn off</button></div>':'<p class="mute">Off. Ask for a PIN every time the app opens.</p><button class="block" data-act="setpin">Set a PIN</button>')+
+   '<div class="note"><b>Please read:</b> this is a privacy screen on this device, not strong encryption. It stops a casual look over your shoulder or a borrowed phone. Your entries are still stored unencrypted in this browser, and a PIN of 4 to 8 digits can be guessed by someone with technical access to the device. The PIN is stored only as a salted hash.</div></div>'+
+  '<div class="card"><h2>Your data</h2><p class="mute">Everything stays on this device. Export a backup regularly, especially before clearing Safari data or changing phones.</p>'+
+   '<div class="row"><button class="sec" data-act="export">Export JSON</button><button class="sec" data-act="csv">Export CSV</button></div>'+
+   '<button class="sec block" data-act="import">Import JSON backup</button><input type="file" id="imp" accept="application/json,.json" hidden>'+
+   '<button class="danger block" data-act="erase">Erase all data</button></div>'+
+  '<div class="card"><h2>About</h2><p class="mute small">A personal tracker for logging doses and daily check-ins. Not medical advice. Nothing is sent anywhere. '+storageNote+'</p></div>';
+}
+let storageNote='';
+
+/* ---------- render ---------- */
+function render(){
+  const v={today:viewToday,calendar:viewCalendar,journal:viewJournal,insights:viewInsights,settings:viewSettings}[ui.tab]();
+  $('#app').innerHTML=v;
+  $('#nav').innerHTML=TABS.map(([k,l,svg])=>'<button class="'+(k===ui.tab?'on':'')+'" data-act="tab" data-v="'+k+'" aria-label="'+l+'" '+(k===ui.tab?'aria-current="page"':'')+'><svg viewBox="0 0 24 24">'+svg+'</svg>'+l+'</button>').join('');
+}
+function go(t){ui.tab=t;render();window.scrollTo(0,0)}
+
+/* ---------- export / import ---------- */
+function exportObj(){const o=JSON.parse(JSON.stringify(S));o.settings.pin=null;o.exportedAt=new Date().toISOString();return o}
+async function deliver(name,mime,text){
+  const blob=new Blob([text],{type:mime});
+  try{const f=new File([blob],name,{type:mime});
+    if(/iPhone|iPad/.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}
+  catch(e){if(e&&e.name==='AbortError')return}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+function csvCell(v){let s=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
+function toCSV(){
+  const head=['type','date','time','substance','amount','unit',...METRICS.map(m=>m[0]),'tags','notes'];
+  const rows=[head];
+  S.doses.slice().sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).forEach(d=>rows.push(['dose',d.date,d.time,d.substance,d.amount,d.unit,...METRICS.map(()=>''),d.tags.join('; '),d.notes]));
+  S.checkins.slice().sort((a,b)=>a.date.localeCompare(b.date)).forEach(c=>rows.push(['checkin',c.date,'','','','',...METRICS.map(([k])=>c[k]),c.tags.join('; '),c.note]));
+  S.breaks.forEach(b=>rows.push(['break',b.start,'','','','',...METRICS.map(()=>''),'','until '+b.end+(b.note?' '+b.note:'')]));
+  return rows.map(r=>r.map(csvCell).join(',')).join('\r\n');
+}
+function icsText(){
+  const s=S.settings,t=today(),[h,mi]=s.reminderTime.split(':');
+  const cp=d=>d.replace(/-/g,'')+'T'+h+mi+'00';
+  const e=d=>{const m=parseInt(h)*60+parseInt(mi)+15;return d.replace(/-/g,'')+'T'+pad(Math.floor(m/60)%24)+pad(m%60)+'00'};
+  const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  const desc='Dose day ('+PROTOS[s.protocol].name+'). Log it in Microdose Tracker.';
+  const ev=(d,rr)=>['BEGIN:VEVENT','UID:dose-'+d+'-'+uid()+'@microdose-tracker','DTSTAMP:'+stamp,'DTSTART:'+cp(d),'DTEND:'+e(d),rr||'','SUMMARY:Dose day','DESCRIPTION:'+desc,'TRANSP:TRANSPARENT','BEGIN:VALARM','TRIGGER:PT0S','ACTION:DISPLAY','DESCRIPTION:Dose day','END:VALARM','END:VEVENT'].filter(Boolean);
+  const p=cyc();let lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Microdose Tracker//EN','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Dose days'];
+  const futureBreak=S.breaks.some(b=>b.end>=t);
+  let first=null;for(let i=0;i<=400&&!first;i++){const d=addDays(t,i);if(status(d)==='dose')first=d}
+  if(!first)return null;
+  if(p.on===1&&!futureBreak)lines=lines.concat(ev(first,'RRULE:FREQ=DAILY;INTERVAL='+(1+p.off)));
+  else{let n=0;for(let i=0;i<=365;i++){const d=addDays(t,i);if(status(d)==='dose'){lines=lines.concat(ev(d));n++}}}
+  lines.push('END:VCALENDAR');return lines.join('\r\n')+'\r\n';
+}
+
+/* ---------- PIN ---------- */
+const b64=u=>btoa(String.fromCharCode(...u));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const cryptoOk=()=>!!(window.crypto&&crypto.subtle);
+async function hashPin(pin,salt,iter){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pin),'PBKDF2',false,['deriveBits']);return b64(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:iter,hash:'SHA-256'},k,256)))}
+async function makePin(pin){const salt=crypto.getRandomValues(new Uint8Array(16));return{salt:b64(salt),iter:150000,hash:await hashPin(pin,salt,150000)}}
+async function checkPin(pin){const p=S.settings.pin;return p&&(await hashPin(pin,unb64(p.salt),p.iter))===p.hash}
+let fails=0,lockedUntil=0,hiddenAt=0,unlocked=false;
+function showLock(){unlocked=false;$('#lock').hidden=false;$('#app').style.visibility='hidden';$('#nav').style.visibility='hidden';$('#lockpin').value='';$('#lockerr').textContent='';setTimeout(()=>$('#lockpin').focus(),50)}
+function hideLock(){unlocked=true;$('#lock').hidden=true;$('#app').style.visibility='';$('#nav').style.visibility='';fails=0}
+async function setPinFlow(change){
+  if(!cryptoOk()){toast('PIN needs a secure (https) connection.');return}
+  const fields=(change?[{id:'cur',label:'Current PIN',pin:true}]:[]).concat([{id:'a',label:'New PIN (4 to 8 digits)',pin:true},{id:'b',label:'Repeat new PIN',pin:true}]);
+  const r=await askV({title:change?'Change PIN':'Set a PIN',body:'A privacy screen only, not strong encryption.',fields,ok:'Save'},async v=>{
+    if(change&&!(await checkPin(v.cur)))return 'Current PIN is not right.';
+    if(!/^\d{4,8}$/.test(v.a))return 'Use 4 to 8 digits.';
+    if(v.a!==v.b)return 'The two PINs do not match.';return ''});
+  if(!r)return;S.settings.pin=await makePin(r.a);save();toast(change?'PIN changed':'PIN set');render();
+}
+async function offPinFlow(){
+  const r=await askV({title:'Turn off PIN',fields:[{id:'cur',label:'Current PIN',pin:true}],ok:'Turn off'},async v=>(await checkPin(v.cur))?'':'That PIN is not right.');
+  if(!r)return;S.settings.pin=null;save();toast('PIN lock is off');render();
+}
+async function eraseAll(){
+  const r=await ask({title:'Erase all data?',body:'This deletes every dose, check-in, break, reflection and setting on this device, including the PIN. Export a backup first if you might want it back.',ok:'Erase everything',danger:true});
+  if(!r)return;localStorage.removeItem(KEY);load();ui.tags={dose:new Set(),checkin:new Set()};hideLock();toast('All data erased');go('today');
+}
+
+/* ---------- actions ---------- */
+const A={
+  tab:e=>go(e.dataset.v),
+  tag:e=>{const s=ui.tags[e.dataset.scope],t=e.dataset.tag;s.has(t)?s.delete(t):s.add(t);$('#tags-'+e.dataset.scope).innerHTML=tagChips(e.dataset.scope)},
+  addtag:e=>{const sc=e.dataset.scope,i=$('#newtag-'+sc),t=normTags(i.value)[0];if(!t)return;if(!allTags().includes(t))S.tags.push(t);ui.tags[sc].add(t);save();i.value='';$('#tags-'+sc).innerHTML=tagChips(sc)},
+  savedose:()=>{
+    const amt=num($('#d-amt').value),date=$('#d-date').value,time=$('#d-time').value;
+    if(amt==null||amt<0){toast('Enter an amount');$('#d-amt').focus();return}
+    if(!isDate(date)){toast('Choose a date');return}
+    const sub=$('#d-sub').value.trim(),unit=$('#d-unit').value;
+    S.doses.push({id:uid(),substance:sub,amount:amt,unit,date,time:time||'',notes:$('#d-notes').value.trim(),tags:[...ui.tags.dose]});
+    S.settings.substance=sub||S.settings.substance;S.settings.unit=unit;
+    if(save()){ui.tags.dose=new Set();ui.doseDate=null;toast('Dose saved');render()}
+  },
+  savecheckin:()=>{
+    const t=today(),n={id:uid(),date:t,note:$('#c-note').value.trim(),tags:[...ui.tags.checkin]};
+    METRICS.forEach(([k])=>n[k]=parseInt($('#s-'+k).value));
+    const i=S.checkins.findIndex(c=>c.date===t);if(i>=0){n.id=S.checkins[i].id;S.checkins[i]=n}else S.checkins.push(n);
+    if(save()){ui.tags.checkin=new Set();toast(i>=0?'Check-in updated':'Check-in saved');render()}
+  },
+  deldose:async e=>{if(await ask({title:'Delete this dose?',ok:'Delete',danger:true})){S.doses=S.doses.filter(d=>d.id!==e.dataset.id);save();render()}},
+  delcheckin:async e=>{if(await ask({title:'Delete this check-in?',ok:'Delete',danger:true})){S.checkins=S.checkins.filter(d=>d.id!==e.dataset.id);save();render()}},
+  calprev:()=>{const [y,m]=ui.cal.split('-').map(Number);const d=new Date(y,m-2,1);ui.cal=d.getFullYear()+'-'+pad(d.getMonth()+1);render()},
+  calnext:()=>{const [y,m]=ui.cal.split('-').map(Number);const d=new Date(y,m,1);ui.cal=d.getFullYear()+'-'+pad(d.getMonth()+1);render()},
+  calday:e=>{ui.sel=e.dataset.date;render()},
+  logon:()=>{ui.doseDate=ui.sel;go('today')},
+  sub:e=>{ui.sub=e.dataset.v;render()},
+  range:e=>{ui.range=e.dataset.v;render()},
+  metric:e=>{const v=e.dataset.v;ui.metrics.has(v)?ui.metrics.delete(v):ui.metrics.add(v);render()},
+  proto:e=>{S.settings.protocol=e.dataset.v;if(e.dataset.v!=='asneeded'&&!S.settings.startDate)S.settings.startDate=today();save();render()},
+  addbreak:()=>{const s=$('#br-s').value,e=$('#br-e').value;if(!isDate(s)||!isDate(e)||e<s){toast('End date must be on or after the start');return}
+    S.breaks.push({id:uid(),start:s,end:e,note:$('#br-n').value.trim()});save();toast('Break added');render()},
+  delbreak:e=>{S.breaks=S.breaks.filter(b=>b.id!==e.dataset.id);save();render()},
+  ics:()=>{
+    if(S.settings.protocol==='asneeded'){toast('Pick a scheduled protocol first');return}
+    if(!S.settings.startDate){toast('Set a start date first');return}
+    const t=icsText();if(!t){toast('No upcoming dose days found');return}
+    deliver('dose-day-reminders.ics','text/calendar',t);
+  },
+  setpin:()=>setPinFlow(false),changepin:()=>setPinFlow(true),offpin:offPinFlow,
+  export:()=>deliver('microdose-backup-'+today()+'.json','application/json',JSON.stringify(exportObj(),null,2)),
+  csv:()=>deliver('microdose-'+today()+'.csv','text/csv',toCSV()),
+  import:()=>$('#imp').click(),
+  erase:eraseAll
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&A[b.dataset.act])A[b.dataset.act](b)});
+document.addEventListener('input',e=>{
+  const t=e.target;
+  if(t.dataset.slider)$('#v-'+t.dataset.slider).textContent=t.value;
+  if(t.id==='refl'){S.reflections=t.value;clearTimeout(reflT);$('#refl-s').textContent='Saving…';reflT=setTimeout(flushRefl,350)}
+});
+let reflT;
+function flushRefl(){clearTimeout(reflT);if(!$('#refl-s'))return;if(save())$('#refl-s').textContent='Saved'}
+document.addEventListener('change',e=>{
+  const t=e.target,s=S.settings;
+  if(t.id==='st-start'){s.startDate=isDate(t.value)?t.value:'';save();render()}
+  else if(t.id==='st-on'){s.customOn=Math.max(1,parseInt(t.value)||1);save();render()}
+  else if(t.id==='st-off'){s.customOff=Math.max(0,parseInt(t.value)||0);save();render()}
+  else if(t.id==='st-cn'){s.customNote=t.value;save()}
+  else if(t.id==='st-sub'){s.substance=t.value.trim();save()}
+  else if(t.id==='st-unit'){s.unit=t.value;save()}
+  else if(t.id==='rm-t'){if(/^\d\d:\d\d$/.test(t.value)){s.reminderTime=t.value;save()}}
+  else if(t.id==='cmpA'){ui.cmpA=t.value;render()}
+  else if(t.id==='cmpB'){ui.cmpB=t.value;render()}
+  else if(t.id==='imp'){
+    const f=t.files[0];t.value='';if(!f)return;
+    const rd=new FileReader();rd.onload=async()=>{
+      let raw;try{raw=JSON.parse(rd.result)}catch(x){toast('That file is not valid JSON');return}
+      const inc=normalize(raw);
+      if(!inc.doses.length&&!inc.checkins.length&&!inc.breaks.length&&!inc.reflections){toast('No entries found in that file');return}
+      const r=await ask({title:'Import backup',body:'Found '+inc.doses.length+' doses, '+inc.checkins.length+' check-ins, '+inc.breaks.length+' breaks. Type REPLACE to replace your current data, or leave empty to merge into it.',fields:[{id:'m',label:'Mode',type:'text'}],ok:'Import'});
+      if(!r)return;
+      if(r.m.trim().toUpperCase()==='REPLACE'){const pin=S.settings.pin;S=inc;S.settings.pin=pin}
+      else{const have=new Set(S.doses.map(d=>d.id));inc.doses.forEach(d=>{if(!have.has(d.id))S.doses.push(d)});
+        const dates=new Set(S.checkins.map(c=>c.date));inc.checkins.forEach(c=>{if(!dates.has(c.date))S.checkins.push(c)});
+        const bs=new Set(S.breaks.map(b=>b.start+b.end));inc.breaks.forEach(b=>{if(!bs.has(b.start+b.end))S.breaks.push(b)});
+        inc.tags.forEach(x=>{if(!S.tags.includes(x))S.tags.push(x)});
+        if(!S.reflections)S.reflections=inc.reflections;
+        if(S.settings.protocol==='asneeded'&&!S.settings.startDate){const pin=S.settings.pin;S.settings=inc.settings;S.settings.pin=pin}}
+      if(save()){toast('Imported');render()}};
+    rd.readAsText(f);
+  }
+});
+document.addEventListener('visibilitychange',()=>{
+  const sh=$('#shield');
+  if(document.hidden){flushRefl();hiddenAt=Date.now();if(S.settings.pin)sh.hidden=false}
+  else{sh.hidden=true;if(S.settings.pin&&unlocked&&Date.now()-hiddenAt>30000)showLock()}
+});
+$('#lockform').addEventListener('submit',async e=>{
+  e.preventDefault();const err=$('#lockerr');
+  if(Date.now()<lockedUntil){err.textContent='Too many tries. Wait '+Math.ceil((lockedUntil-Date.now())/1000)+'s.';return}
+  if(await checkPin($('#lockpin').value)){hideLock();render()}
+  else{fails++;$('#lockpin').value='';if(fails>=5){lockedUntil=Date.now()+30000*(fails-4);err.textContent='Too many tries. Wait a bit.'}else err.textContent='Wrong PIN.'}
+});
+$('#forgot').addEventListener('click',eraseAll);
+
+/* ---------- boot ---------- */
+load();
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+storageNote=(navigator.standalone||matchMedia('(display-mode: standalone)').matches)?'Running as an installed app.':'Tip: in Safari use Share, then Add to Home Screen.';
+if(S.settings.pin)showLock();else render();
+</script>
+</body>
+</html>
