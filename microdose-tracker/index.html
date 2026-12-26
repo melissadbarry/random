@@ -169,7 +169,7 @@ const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
 const f1=v=>v==null?'–':(Math.round(v*10)/10).toString();
 
 /* ---------- data ---------- */
-function blank(){return{version:2,settings:{protocol:'asneeded',startDate:'',customOn:1,customOff:2,customNote:'',substance:'Psilocybin',strain:'',before:0,unit:'g',reminderTime:'08:00',pin:null},doses:[],checkins:[],breaks:[],reflections:'',tags:[]}}
+function blank(){return{version:2,settings:{protocol:'asneeded',startDate:'',customOn:1,customOff:2,customNote:'',substance:'Psilocybin',strain:'',before:0,lastBackup:'',unit:'g',reminderTime:'08:00',pin:null},doses:[],checkins:[],breaks:[],reflections:'',tags:[]}}
 function num(v){const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null}
 function timeOf(v){return /^\d{1,2}:\d{2}/.test(v||'')?pad(parseInt(v))+':'+String(v).split(':')[1].slice(0,2):''}
 function normTags(t){return Array.isArray(t)?[...new Set(t.map(x=>String(x).trim().toLowerCase()).filter(Boolean))]:(typeof t==='string'&&t?normTags(t.split(',')):[])}
@@ -183,7 +183,7 @@ function normalize(raw){
   s.customOn=Math.max(1,parseInt(st.customOn??st.daysOn??st.on)||1);
   s.customOff=Math.max(0,parseInt(st.customOff??st.daysOff??st.off)||0);
   s.customNote=String(st.customNote||st.customDescription||st.whatIDid||'');
-  s.substance=String(st.substance||'Psilocybin');s.strain=String(st.strain||'');s.before=Math.max(0,parseInt(st.before)||0);s.unit=UNITS.includes(st.unit)?st.unit:'g';
+  s.substance=String(st.substance||'Psilocybin');s.strain=String(st.strain||'');s.before=Math.max(0,parseInt(st.before)||0);s.lastBackup=isDate(st.lastBackup)?st.lastBackup:'';s.unit=UNITS.includes(st.unit)?st.unit:'g';
   s.reminderTime=/^\d\d:\d\d$/.test(st.reminderTime||'')?st.reminderTime:'08:00';
   s.pin=st.pin&&st.pin.hash&&st.pin.salt?st.pin:null;
   const dl=raw.doses||raw.dose||raw.doseLog||[];
@@ -270,7 +270,7 @@ function viewToday(){
   else{big='Not started';sub='Your protocol starts '+fmtDate(S.settings.startDate)+'.'}
   const ci=S.checkins.find(c=>c.date===t);
   const dd=ui.doseDate||t;
-  return '<h1>Today</h1><p class="mute" style="margin-top:-8px">'+fmtDate(t)+'</p>'+
+  return '<h1>Today</h1><p class="mute" style="margin-top:-8px">'+fmtDate(t)+'</p>'+backupBanner()+
   '<div class="hero '+cls+'"><div class="big">'+big+'</div><div>'+esc(sub)+'</div></div>'+
   (doses.length?'<div class="card"><h2>Logged today</h2>'+doses.map(doseHtml).join('')+'</div>':'')+
   '<div class="card"><h2>Log a dose</h2>'+
@@ -435,7 +435,7 @@ function viewSettings(){
    '<p class="mute small">If you change your protocol, start date or breaks, delete the old events (they are all named "Dose day") and import a fresh file.</p></div>'+
   '<div class="card"><h2>PIN lock</h2>'+(s.pin?'<p>PIN lock is on.</p><div class="row"><button class="sec" data-act="changepin">Change PIN</button><button class="danger" data-act="offpin">Turn off</button></div>':'<p class="mute">Off. Ask for a PIN every time the app opens.</p><button class="block" data-act="setpin">Set a PIN</button>')+
    '<div class="note"><b>Please read:</b> this is a privacy screen on this device, not strong encryption. It stops a casual look over your shoulder or a borrowed phone. Your entries are still stored unencrypted in this browser, and a PIN of 4 to 8 digits can be guessed by someone with technical access to the device. The PIN is stored only as a salted hash.</div></div>'+
-  '<div class="card"><h2>Your data</h2><p class="mute">Everything stays on this device. Export a backup regularly, especially before clearing Safari data or changing phones.</p>'+
+  '<div class="card"><h2>Your data</h2><p class="mute">Everything stays on this device. Last backup: '+(s.lastBackup?fmtDate(s.lastBackup)+' '+s.lastBackup.slice(0,4):'never')+'. Choose Save to Files, then iCloud Drive, so a copy lives outside the app.</p>'+
    '<div class="row"><button class="sec" data-act="export">Export JSON</button><button class="sec" data-act="csv">Export CSV</button></div>'+
    '<button class="sec block" data-act="import">Import JSON backup</button><input type="file" id="imp" accept="application/json,.json" hidden>'+
    '<button class="danger block" data-act="erase">Erase all data</button></div>'+
@@ -456,9 +456,9 @@ function exportObj(){const o=JSON.parse(JSON.stringify(S));o.settings.pin=null;o
 async function deliver(name,mime,text){
   const blob=new Blob([text],{type:mime});
   try{const f=new File([blob],name,{type:mime});
-    if(/iPhone|iPad/.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return}}
-  catch(e){if(e&&e.name==='AbortError')return}
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+    if(/iPhone|iPad/.test(navigator.userAgent)&&navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:name});return true}}
+  catch(e){if(e&&e.name==='AbortError')return false}
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true;
 }
 function csvCell(v){let s=v==null?'':String(v);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s}
 function toCSV(){
@@ -513,6 +513,15 @@ async function eraseAll(){
   if(!r)return;localStorage.removeItem(KEY);load();ui.tags={dose:new Set(),checkin:new Set()};hideLock();toast('All data erased');go('today');
 }
 
+async function backupNow(){
+  const ok=await deliver('microdose-backup-'+today()+'.json','application/json',JSON.stringify(exportObj(),null,2));
+  if(ok){S.settings.lastBackup=today();save();toast('Backup created. Save it to Files or iCloud Drive.');render()}
+}
+function backupBanner(){
+  if(!S.doses.length&&!S.checkins.length)return '';
+  const lb=S.settings.lastBackup,days=lb?diff(lb,today()):null;
+  if(lb&&days<7)return '';
+  return '<div class="card" style="border-color:var(--warn)"><b>Back up your data</b><p class="mute" style="margin:4px 0 0">'+(lb?'Last backup was '+days+' days ago.':'You have never made a backup.')+' If the app is deleted, your data goes with it. Tap below, then choose Save to Files and pick iCloud Drive.</p><button class="block" data-act="backup">Back up now</button></div>'}
 /* ---------- actions ---------- */
 const A={
   tab:e=>{if(e.dataset.v==='today'){ui.doseDate=null;ui.doseTime=null}go(e.dataset.v)},
@@ -553,7 +562,7 @@ const A={
     deliver('dose-day-reminders.ics','text/calendar',t);
   },
   setpin:()=>setPinFlow(false),changepin:()=>setPinFlow(true),offpin:offPinFlow,
-  export:()=>deliver('microdose-backup-'+today()+'.json','application/json',JSON.stringify(exportObj(),null,2)),
+  export:backupNow,backup:backupNow,
   csv:()=>deliver('microdose-'+today()+'.csv','text/csv',toCSV()),
   import:()=>$('#imp').click(),
   theme:e=>{localStorage.setItem('mdt-theme',e.dataset.v);applyTheme();render()},
@@ -616,7 +625,7 @@ $('#forgot').addEventListener('click',eraseAll);
 load();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload()});navigator.serviceWorker.register('sw.js').catch(()=>{})}
-const VERSION='v7';
+const VERSION='v8';
 storageNote='Version '+VERSION+'. '+((navigator.standalone||matchMedia('(display-mode: standalone)').matches)?'Running as an installed app.':'Tip: in Safari use Share, then Add to Home Screen.');
 if(S.settings.pin)showLock();else render();
 </script>
