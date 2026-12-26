@@ -170,7 +170,7 @@ const f1=v=>v==null?'–':(Math.round(v*10)/10).toString();
 
 /* ---------- data ---------- */
 function blank(){return{version:2,settings:{protocol:'asneeded',startDate:'',customOn:1,customOff:2,customNote:'',substance:'Psilocybin',strain:'',before:0,unit:'g',reminderTime:'08:00',pin:null},doses:[],checkins:[],breaks:[],reflections:'',tags:[]}}
-function num(v){const n=parseFloat(v);return isFinite(n)?n:null}
+function num(v){const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:null}
 function timeOf(v){return /^\d{1,2}:\d{2}/.test(v||'')?pad(parseInt(v))+':'+String(v).split(':')[1].slice(0,2):''}
 function normTags(t){return Array.isArray(t)?[...new Set(t.map(x=>String(x).trim().toLowerCase()).filter(Boolean))]:(typeof t==='string'&&t?normTags(t.split(',')):[])}
 /* Accepts old and new backups. Missing fields get defaults. */
@@ -277,9 +277,9 @@ function viewToday(){
    '<div class="row"><div><label for="d-sub">Substance</label><input type="text" id="d-sub" list="subs" value="'+esc(S.settings.substance)+'" autocapitalize="sentences"></div><div><label for="d-strain">Strain</label><input type="text" id="d-strain" list="strains" value="'+esc(S.settings.strain)+'" placeholder="e.g. Geppetto" autocapitalize="words"></div></div>'+
    '<datalist id="strains">'+[...new Set(S.doses.map(d=>d.strain).filter(Boolean))].map(s=>'<option value="'+esc(s)+'">').join('')+'</datalist>'+
    '<datalist id="subs">'+[...new Set(S.doses.map(d=>d.substance).filter(Boolean))].map(s=>'<option value="'+esc(s)+'">').join('')+'</datalist>'+
-   '<div class="row3"><div><label for="d-amt">Amount</label><input type="number" id="d-amt" inputmode="decimal" step="any" min="0" placeholder="0"></div>'+
+   '<div class="row3"><div><label for="d-amt">Amount</label><input type="text" id="d-amt" inputmode="decimal" pattern="[0-9]*[.,]?[0-9]*" autocomplete="off" placeholder="0.5"></div>'+
    '<div><label for="d-unit">Unit</label><select id="d-unit">'+UNITS.map(u=>'<option'+(u===S.settings.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></div></div>'+
-   '<div class="row"><div><label for="d-date">Date</label><input type="date" id="d-date" value="'+dd+'"></div><div><label for="d-time">Time</label><input type="time" id="d-time" value="'+nowTime()+'"></div></div>'+
+   '<div class="row"><div><label for="d-date">Date</label><input type="date" id="d-date" value="'+dd+'"></div><div><label for="d-time">Time</label><input type="time" id="d-time" value="'+(ui.doseTime||nowTime())+'"></div></div>'+
    '<label>Side effects and tags</label>'+tagsBlock('dose')+
    '<label for="d-notes">Notes</label><textarea id="d-notes" placeholder="Optional"></textarea>'+
    '<p class="mute" style="margin:12px 0 0"><b>This will be microdose #'+(totalDoses()+1)+'</b></p><button class="block" style="margin-top:8px" data-act="savedose">Save dose</button></div>'+
@@ -515,17 +515,17 @@ async function eraseAll(){
 
 /* ---------- actions ---------- */
 const A={
-  tab:e=>go(e.dataset.v),
+  tab:e=>{if(e.dataset.v==='today'){ui.doseDate=null;ui.doseTime=null}go(e.dataset.v)},
   tag:e=>{const s=ui.tags[e.dataset.scope],t=e.dataset.tag;s.has(t)?s.delete(t):s.add(t);$('#tags-'+e.dataset.scope).innerHTML=tagChips(e.dataset.scope)},
   addtag:e=>{const sc=e.dataset.scope,i=$('#newtag-'+sc),t=normTags(i.value)[0];if(!t)return;if(!allTags().includes(t))S.tags.push(t);ui.tags[sc].add(t);save();i.value='';$('#tags-'+sc).innerHTML=tagChips(sc)},
   savedose:()=>{
     const amt=num($('#d-amt').value),date=$('#d-date').value,time=$('#d-time').value;
-    if(amt==null||amt<0){toast('Enter an amount');$('#d-amt').focus();return}
+    if(amt==null||amt<0){toast('Enter an amount, like 0.5 or 1,2');$('#d-amt').focus();return}
     if(!isDate(date)){toast('Choose a date');return}
-    const sub=$('#d-sub').value.trim(),unit=$('#d-unit').value;
+    const sub=$('#d-sub').value.trim()||S.settings.substance||'Psilocybin',unit=$('#d-unit').value;
     S.doses.push({id:uid(),substance:sub,strain:$('#d-strain').value.trim(),amount:amt,unit,date,time:time||'',notes:$('#d-notes').value.trim(),tags:[...ui.tags.dose]});
     S.settings.substance=sub||S.settings.substance;S.settings.strain=$('#d-strain').value.trim();
-    if(save()){ui.tags.dose=new Set();ui.doseDate=null;toast('Dose saved');render()}
+    if(save()){ui.tags.dose=new Set();ui.doseDate=date;ui.doseTime=time;toast('Dose saved');render()}
   },
   savecheckin:()=>{
     const t=today(),n={id:uid(),date:t,note:$('#c-note').value.trim(),tags:[...ui.tags.checkin]};
@@ -615,8 +615,9 @@ $('#forgot').addEventListener('click',eraseAll);
 /* ---------- boot ---------- */
 load();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
-if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-storageNote=(navigator.standalone||matchMedia('(display-mode: standalone)').matches)?'Running as an installed app.':'Tip: in Safari use Share, then Add to Home Screen.';
+if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload()});navigator.serviceWorker.register('sw.js').catch(()=>{})}
+const VERSION='v7';
+storageNote='Version '+VERSION+'. '+((navigator.standalone||matchMedia('(display-mode: standalone)').matches)?'Running as an installed app.':'Tip: in Safari use Share, then Add to Home Screen.');
 if(S.settings.pin)showLock();else render();
 </script>
 </body>
