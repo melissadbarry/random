@@ -99,7 +99,7 @@ svg.chart{width:100%;height:auto;display:block}
 #toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;z-index:30;opacity:0;pointer-events:none;transition:opacity .2s;max-width:90%}
 #toast.on{opacity:1}
 .sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}
-.sheet form{background:var(--card);width:100%;max-width:600px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet form{max-height:92vh;overflow-y:auto;background:var(--bg);width:100%;max-width:600px;border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
 .sheet .btns{display:flex;gap:10px;margin-top:14px}
 .sheet .btns button{flex:1}
 #lock{position:fixed;inset:0;z-index:50;background:var(--page);display:flex;align-items:center;justify-content:center;padding:24px}
@@ -294,13 +294,13 @@ function doseHtml(d){
   return '<div class="entry"><div class="t"><b>'+esc(d.substance||'Dose')+(d.strain?' ('+esc(d.strain)+')':'')+' '+(d.amount!=null?esc(d.amount)+' '+esc(d.unit):'')+'</b><span class="mute">#'+doseNums()[d.id]+(d.time?' · '+esc(d.time):'')+'</span></div>'+
    (d.tags.length?'<div>'+d.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>':'')+
    (d.notes?'<div class="mute">'+esc(d.notes)+'</div>':'')+
-   '<button class="link" data-act="deldose" data-id="'+esc(d.id)+'">Delete</button></div>';
+   '<button class="link" data-act="editdose" data-id="'+esc(d.id)+'">Edit</button><button class="link" data-act="deldose" data-id="'+esc(d.id)+'">Delete</button></div>';
 }
 function ciHtml(c){
   return '<div class="entry"><div class="t"><b>Check-in</b></div><div class="mute">'+METRICS.filter(([k])=>c[k]!=null).map(([k,l])=>l+' '+c[k]).join(' · ')+'</div>'+
    (c.tags.length?'<div>'+c.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join('')+'</div>':'')+
    (c.note?'<div class="mute">'+esc(c.note)+'</div>':'')+
-   '<button class="link" data-act="delcheckin" data-id="'+esc(c.id)+'">Delete</button></div>';
+   '<button class="link" data-act="editcheckin" data-id="'+esc(c.id)+'">Edit</button><button class="link" data-act="delcheckin" data-id="'+esc(c.id)+'">Delete</button></div>';
 }
 
 function viewCalendar(){
@@ -523,6 +523,36 @@ function backupBanner(){
   const lb=S.settings.lastBackup,days=lb?diff(lb,today()):null;
   if(lb&&days<7)return '';
   return '<div class="card" style="border-color:var(--warn)"><b>Back up your data</b><p class="mute" style="margin:4px 0 0">'+(lb?'Last backup was '+days+' days ago.':'You have never made a backup.')+' If the app is deleted, your data goes with it. Tap below, then choose Save to Files and pick iCloud Drive.</p><button class="block" data-act="backup">Back up now</button></div>'}
+/* ---------- editing ---------- */
+function editSheet(title,body,sel,onSave){
+  const w=document.createElement('div');w.className='sheet';
+  const chips=()=>allTags().map(t=>'<button type="button" class="chip'+(sel.has(t)?' on':'')+'" data-etag="'+esc(t)+'">'+esc(t)+'</button>').join('');
+  w.innerHTML='<form autocomplete="off"><h2>'+title+'</h2>'+body+'<label>Side effects and tags</label><div class="chips" id="e-chips">'+chips()+'</div><div class="addtag"><input type="text" id="e-new" placeholder="Add a tag" maxlength="30"><button type="button" class="sec" id="e-add">Add</button></div><div class="err"></div><div class="btns"><button type="button" class="sec" data-x>Cancel</button><button type="submit">Save changes</button></div></form>';
+  document.body.appendChild(w);const f=w.querySelector('form'),err=w.querySelector('.err'),box=w.querySelector('#e-chips');
+  const close=()=>w.remove();
+  w.addEventListener('click',e=>{if(e.target===w)close();const c=e.target.closest('[data-etag]');if(c){const t=c.dataset.etag;sel.has(t)?sel.delete(t):sel.add(t);box.innerHTML=chips()}});
+  w.querySelector('[data-x]').onclick=close;
+  w.querySelector('#e-add').onclick=()=>{const i=w.querySelector('#e-new'),t=normTags(i.value)[0];if(!t)return;if(!allTags().includes(t))S.tags.push(t);sel.add(t);i.value='';box.innerHTML=chips()};
+  f.onsubmit=e=>{e.preventDefault();const m=onSave(f);if(m){err.textContent=m;return}if(save()){close();toast('Changes saved');render()}};
+}
+function editDose(id){
+  const d=S.doses.find(x=>x.id===id);if(!d)return;const sel=new Set(d.tags);
+  editSheet('Edit dose','<div class="row"><div><label>Substance</label><input type="text" name="sub" value="'+esc(d.substance)+'"></div><div><label>Strain</label><input type="text" name="strain" value="'+esc(d.strain||'')+'"></div></div>'+
+   '<div class="row3"><div><label>Amount</label><input type="text" inputmode="decimal" name="amt" value="'+esc(d.amount==null?'':d.amount)+'"></div><div><label>Unit</label><select name="unit">'+UNITS.map(u=>'<option'+(u===d.unit?' selected':'')+'>'+u+'</option>').join('')+'</select></div></div>'+
+   '<div class="row"><div><label>Date</label><input type="date" name="date" value="'+d.date+'"></div><div><label>Time</label><input type="time" name="time" value="'+esc(d.time||'')+'"></div></div>'+
+   '<label>Notes</label><textarea name="notes">'+esc(d.notes)+'</textarea>',sel,f=>{
+    const amt=num(f.amt.value);if(amt==null||amt<0)return 'Enter an amount, like 0.5 or 1,2';
+    if(!isDate(f.date.value))return 'Choose a date';
+    Object.assign(d,{substance:f.sub.value.trim()||'Psilocybin',strain:f.strain.value.trim(),amount:amt,unit:f.unit.value,date:f.date.value,time:f.time.value,notes:f.notes.value.trim(),tags:[...sel]});return ''});
+}
+function editCheckin(id){
+  const c=S.checkins.find(x=>x.id===id);if(!c)return;const sel=new Set(c.tags);
+  editSheet('Edit check-in','<label>Date</label><input type="date" name="date" value="'+c.date+'">'+METRICS.map(([k,l])=>{const v=c[k]!=null?c[k]:5;return '<div class="slider"><div class="top"><span>'+l+'</span><b id="ev-'+k+'">'+v+'</b></div><input type="range" min="1" max="10" step="1" name="'+k+'" value="'+v+'" oninput="document.getElementById(\'ev-'+k+'\').textContent=this.value"></div>'}).join('')+
+   '<label>Note</label><textarea name="note">'+esc(c.note)+'</textarea>',sel,f=>{
+    if(!isDate(f.date.value))return 'Choose a date';
+    if(S.checkins.some(x=>x.id!==c.id&&x.date===f.date.value))return 'You already have a check-in on that date.';
+    c.date=f.date.value;METRICS.forEach(([k])=>c[k]=parseInt(f[k].value));c.note=f.note.value.trim();c.tags=[...sel];return ''});
+}
 /* ---------- actions ---------- */
 const A={
   tab:e=>{if(e.dataset.v==='today'){ui.doseDate=null;ui.doseTime=null}go(e.dataset.v)},
@@ -543,6 +573,7 @@ const A={
     const i=S.checkins.findIndex(c=>c.date===t);if(i>=0){n.id=S.checkins[i].id;S.checkins[i]=n}else S.checkins.push(n);
     if(save()){ui.tags.checkin=new Set();toast(i>=0?'Check-in updated':'Check-in saved');render()}
   },
+  editdose:e=>editDose(e.dataset.id),editcheckin:e=>editCheckin(e.dataset.id),
   deldose:async e=>{if(await ask({title:'Delete this dose?',ok:'Delete',danger:true})){S.doses=S.doses.filter(d=>d.id!==e.dataset.id);save();render()}},
   delcheckin:async e=>{if(await ask({title:'Delete this check-in?',ok:'Delete',danger:true})){S.checkins=S.checkins.filter(d=>d.id!==e.dataset.id);save();render()}},
   calprev:()=>{const [y,m]=ui.cal.split('-').map(Number);const d=new Date(y,m-2,1);ui.cal=d.getFullYear()+'-'+pad(d.getMonth()+1);render()},
@@ -628,7 +659,7 @@ $('#forgot').addEventListener('click',eraseAll);
 load();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol.startsWith('http')){const had=!!navigator.serviceWorker.controller;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)location.reload()});navigator.serviceWorker.register('sw.js').catch(()=>{})}
-const VERSION='v9';
+const VERSION='v10';
 storageNote='Version '+VERSION+'. '+((navigator.standalone||matchMedia('(display-mode: standalone)').matches)?'Running as an installed app.':'Tip: in Safari use Share, then Add to Home Screen.');
 if(S.settings.pin)showLock();else render();
 </script>
